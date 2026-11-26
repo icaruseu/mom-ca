@@ -406,8 +406,8 @@
     	<xrx:resource>tag:www.monasterium.net,2011:/mom/resource/js/image-request-functions</xrx:resource>
     </xrx:jss>
 	<xrx:model>
-    { bookmark:model(conf:param('request-root')) }
-    { publication:model(conf:param('request-root')) }
+    { bookmark:model() }
+    { publication:model() }
   </xrx:model>
     <xrx:view>
         <div data-demoid="42ae59f9-4909-4191-8577-06c68943d1a9">

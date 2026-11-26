@@ -1004,8 +1004,8 @@
     <xrx:resource>tag:www.monasterium.net,2011:/mom/resource/jquery/annoOverview</xrx:resource>
   </xrx:jss>
   <xrx:model>
-    { bookmark:model(conf:param('request-root')) }
-    { publication:model(conf:param('request-root')) }
+    { bookmark:model() }
+    { publication:model() }
   </xrx:model>
   <xrx:view>
     <div data-demoid="a2cf8351-fe09-4d8a-94d5-ea9b6c2969c4">

@@ -26,6 +26,8 @@ module namespace charter="http://www.monasterium.net/NS/charter";
 
 declare namespace cei="http://www.monasterium.net/NS/cei";
 declare namespace atom="http://www.w3.org/2005/Atom";
+declare namespace skos="http://www.w3.org/2004/02/skos/core#";
+declare namespace rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#";
 
 import module namespace xrx="http://www.monasterium.net/NS/xrx"
     at "../xrx/xrx.xqm";
@@ -590,3 +592,24 @@ declare function charter:index-of-string (: see functx:index-of-string :)
 
    count(tokenize($arg,$pattern, "i")) - 1
  } ;
+
+(: The labels of a charter's index entries, from each named vocabulary its
+   scheme labels and the concepts its lemmas name. Opening a whole
+   vocabulary during the transformation costs more than a second for the
+   largest one. :)
+declare function charter:vocabularies($charter as element()*) as element(xrx:vocabularies) {
+    <xrx:vocabularies>{
+        for $index-name in distinct-values($charter//cei:index[@indexName != 'general'][@indexName != '']/@indexName)
+        let $rdf := doc(concat(conf:param('data-db-base-uri'), '/metadata.controlledVocabulary.public/', xmldb:encode($index-name), '.xml'))/atom:entry/atom:content/rdf:RDF
+        let $lemmas := distinct-values(for $lemma in $charter//cei:index[@indexName = $index-name]/@lemma return concat('#', upper-case($lemma)))
+        where exists($rdf)
+        return
+        <xrx:vocabulary name="{ $index-name }">
+            <skos:ConceptScheme>{ $rdf/skos:ConceptScheme/skos:prefLabel }</skos:ConceptScheme>
+            {
+            for $concept in $rdf/skos:Concept[upper-case(@rdf:about) = $lemmas]
+            return <skos:Concept>{ $concept/@rdf:about, $concept/skos:prefLabel }</skos:Concept>
+            }
+        </xrx:vocabulary>
+    }</xrx:vocabularies>
+};

@@ -79,12 +79,22 @@ public class XmldbRequestProcessorFactory implements RequestProcessorFactoryFact
             throw new XmlRpcException(0, message);
         }
         // check user
+        final Subject subject;
         try {
-            return brokerPool.getSecurityManager().authenticate(username, password);
+            subject = brokerPool.getSecurityManager().authenticate(username, password);
         } catch (final AuthenticationException e) {
             LOG.debug(e.getMessage());
             throw new XmlRpcException(0, e.getMessage());
         }
+        // Anyone can register an account, and an account that runs any
+        // XQuery reads what the app's code reads, the admin password
+        // included, so only dba accounts may use XML-RPC.
+        if (!subject.hasDbaRole()) {
+            final String message = "The user " + username + " is not a dba and is prohibited from logging in through XML-RPC.";
+            LOG.debug(message);
+            throw new XmlRpcException(0, message);
+        }
+        return subject;
     }
 
     protected BrokerPool getBrokerPool() {

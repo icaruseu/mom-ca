@@ -117,7 +117,7 @@ We expect VdU/VRET to be distributed in the future with a license more lenient t
       <xf:bind id="bnewarchivist" nodeset="instance('itemplate')//archivist"/>
       <xf:bind id="busers" nodeset="instance('iusers')//user"/>
       
-      <xf:submission action="{ conf:param('request-root') }service/manage-archivists" id="ssave" instance="iresponse" method="post" replace="instance">
+      <xf:submission action="{ $xrx:localhost-request-base-url }service/manage-archivists" id="ssave" instance="iresponse" method="post" replace="instance">
         <xf:action ev:event="xforms-submit-error">
           <xf:message level="ephemeral">Error</xf:message>
         </xf:action>

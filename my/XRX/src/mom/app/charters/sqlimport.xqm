@@ -36,6 +36,8 @@ import module namespace atom="http://www.w3.org/2005/Atom"
     at "../atom/atom.xqm";
 import module namespace charter="http://www.monasterium.net/NS/charter"
     at "../charter/charter.xqm";
+import module namespace chimport="http://www.monasterium.net/NS/chimport"
+    at "../charters/chimport.xqm";
 
 (:~
   readout a database row by row, transform the row
@@ -80,7 +82,7 @@ declare function sqlimport:do($driverclass,
         let $result := sqlimport:transform($execute)
         
         (: transform the queried XML result into CEI :)
-        let $data-transformed := transform:transform($result, $stylesheet, ())
+        let $data-transformed := chimport:transform($result, $stylesheet)
         
         
         (: validate CEI :)

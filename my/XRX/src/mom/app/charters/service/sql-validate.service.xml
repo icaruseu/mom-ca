@@ -143,9 +143,18 @@ along with VdU/VRET. If not, see http://www.gnu.org/licenses.
   </xrx:variables>
   <xrx:init>
     <xrx:processor>
+      <xrx:longrunning>true</xrx:longrunning>
       <xrx:translateflag>true</xrx:translateflag>
     </xrx:processor>
   </xrx:init>
+  <xrx:auth>
+    <xrx:rules>
+      <xrx:or>
+        <xrx:rule><xrx:user/><xrx:role>metadata-manager</xrx:role></xrx:rule>
+        <xrx:rule><xrx:user/><xrx:community>{ metadata:atomid('archive', $archid) }</xrx:community></xrx:rule>
+      </xrx:or>
+    </xrx:rules>
+  </xrx:auth>
   <xrx:body>
     {
     let $save-connection := 

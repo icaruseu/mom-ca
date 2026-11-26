@@ -58,6 +58,11 @@
     
     The service is called in charter.js 
     -->
+    <xrx:auth>
+      <xrx:rules>
+        <xrx:rule><xrx:user/><xrx:anyone/></xrx:rule>
+      </xrx:rules>
+    </xrx:auth>
     <xrx:body>
         
         {   

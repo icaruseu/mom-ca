@@ -89,6 +89,11 @@
             </mail>
         </xrx:email>
     </xrx:emails>
+    <xrx:auth>
+      <xrx:rules>
+        <xrx:rule><xrx:user/><xrx:dbgroup>atom</xrx:dbgroup></xrx:rule>
+      </xrx:rules>
+    </xrx:auth>
     <xrx:body>
         {
         let $error := 

@@ -45,6 +45,11 @@
             <xrx:serializeas>method=text media-type=text/plain</xrx:serializeas>
         </xrx:processor>
     </xrx:init>
+    <xrx:auth>
+      <xrx:rules>
+        <xrx:rule><xrx:user/><xrx:anyone/></xrx:rule>
+      </xrx:rules>
+    </xrx:auth>
     <xrx:body>
         {
         let $locationXml := geoservices:get_charter_over_key_from_entries($charters)

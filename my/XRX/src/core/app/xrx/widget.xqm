@@ -30,7 +30,11 @@ declare namespace atom="http://www.w3.org/2005/Atom";
 
 import module namespace auth="http://www.monasterium.net/NS/auth"
     at "../auth/auth.xqm";
-    
+
+(: CSS, JavaScript and resources are cached for 30 days, and every
+   compile rebuilds them, so links carry the compile time :)
+declare variable $widget:compile-stamp := format-dateTime(current-dateTime(), '[Y0001][M01][D01][H01][m01][s01]');
+
 declare function widget:key($atomid as xs:string) as xs:string { tokenize($atomid, '/')[last()] };
 declare function widget:mainwidgetid($atomid as xs:string) as xs:string { replace($atomid, '/widget/', '/mainwidget/') };
 declare function widget:embeddedwidgetid($atomid as xs:string) as xs:string { replace($atomid, '/widget/', '/embeddedwidget/') };
@@ -164,12 +168,12 @@ declare function widget:compile-widget($app-name as xs:string,
                             <link rel="stylesheet" href="/{ $project-name }/jquery/themes/base/jquery.ui.all.css"/>
                         else () 
                     } 
-                    <link rel="stylesheet" type="text/css" href="/{ $project-name }/css/?atomid={ $widgetid }"/>
+                    <link rel="stylesheet" type="text/css" href="/{ $project-name }/css/?atomid={ $widgetid }&amp;v={ $widget:compile-stamp }"/>
                     { 
                         if(not($javascript-debug)) then
                             if($widget/xrx:jss/xrx:resource or $jqueryflag) then 
                                 (
-                                <script type="text/javascript" src="/{ $project-name }/javascript/?atomid={ $widgetid }"/>,
+                                <script type="text/javascript" src="/{ $project-name }/javascript/?atomid={ $widgetid }&amp;v={ $widget:compile-stamp }"/>,
                                 $widget/xrx:jss/xhtml:script,
                                 $portal/xrx:jss/xhtml:script
                                 )
@@ -179,7 +183,7 @@ declare function widget:compile-widget($app-name as xs:string,
                             let $id := $resource/text()
                             return
                             (
-                            <script type="text/javascript" src="/{ $project-name }/resource/?atomid={ $id }"/>,
+                            <script type="text/javascript" src="/{ $project-name }/resource/?atomid={ $id }&amp;v={ $widget:compile-stamp }"/>,
                             $widget/xrx:jss/xhtml:script,
                             $portal/xrx:jss/xhtml:script
                             )
@@ -214,12 +218,12 @@ declare function widget:compile-widget($app-name as xs:string,
                             <link rel="stylesheet" href="/{ $project-name }/jquery/themes/base/jquery.ui.all.css"/>
                         else () 
                     }          
-                    <link rel="stylesheet" type="text/css" href="/{ $project-name }/css/?atomid={ $widgetid }"/>
+                    <link rel="stylesheet" type="text/css" href="/{ $project-name }/css/?atomid={ $widgetid }&amp;v={ $widget:compile-stamp }"/>
                     { 
                         if(not($javascript-debug)) then
                             if($widget/xrx:jss/xrx:resource or $jqueryflag) then 
                                 (
-                                <script type="text/javascript" src="/{ $project-name }/javascript/?atomid={ $widgetid }"/> ,
+                                <script type="text/javascript" src="/{ $project-name }/javascript/?atomid={ $widgetid }&amp;v={ $widget:compile-stamp }"/> ,
                                 $widget/xrx:jss/xhtml:script,
                                 $portal/xrx:jss/xhtml:script
                                 )
@@ -229,7 +233,7 @@ declare function widget:compile-widget($app-name as xs:string,
                             let $id := $resource/text()
                             return
                             (
-                            <script type="text/javascript" src="/{ $project-name }/resource/?atomid={ $id }"/>,
+                            <script type="text/javascript" src="/{ $project-name }/resource/?atomid={ $id }&amp;v={ $widget:compile-stamp }"/>,
                             $widget/xrx:jss/xhtml:script,
                             $portal/xrx:jss/xhtml:script
                             )
@@ -345,14 +349,8 @@ declare function widget:parse($element as element(), $main-widget as element()*,
         
             if(starts-with($child/@type, 'image')) then
             
-                let $atomid := $child/text()
-                let $resource := $base-collection//xrx:resource[xrx:atomid=$atomid]
-                let $relative-path := $resource/xrx:relativepath/text()
-                let $name := $resource/xrx:name/text()
-                let $uri := concat(util:collection-name($resource), '/', $relative-path, $name)
-                let $binary := if(util:binary-doc-available($uri)) then util:binary-doc($uri) else ()  
-                return
-                <img src="{ concat('data:', $child/@type/string(), ';base64,', $binary) }" xmlns="http://www.w3.org/1999/xhtml">{ $child/@*[name(.) != 'type'] }</img>
+                (: a URL instead of embedded data, so browsers and caches keep the image :)
+                <img src="{{ conf:param('request-root') }}resource/?atomid={ $child/text() }&amp;v={ $widget:compile-stamp }" xmlns="http://www.w3.org/1999/xhtml">{ $child/@*[name(.) != 'type'] }</img>
             
             else()
         

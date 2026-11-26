@@ -139,6 +139,11 @@ MOM-CA with the following role: moderator
       </mail>
     </xrx:email>
   </xrx:emails>
+    <xrx:auth>
+      <xrx:rules>
+        <xrx:rule><xrx:user/><xrx:dbgroup>atom</xrx:dbgroup></xrx:rule>
+      </xrx:rules>
+    </xrx:auth>
     <xrx:body>
 		{ (: atom:put returns document if successfully stored :)
 		let $store := 

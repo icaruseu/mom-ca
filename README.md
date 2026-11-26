@@ -22,7 +22,7 @@ MOM-CA is based on [eXist-db](http://exist-db.org), an XML database and applicat
 ### Installation
 
 1. Clone the software with `git clone https://github.com/icaruseu/mom-ca.git mom.XRX`
-2. Adapt [`build.properties.xml`](./build.properties.xml) to your needs ([details](https://github.com/icaruseu/mom-ca/wiki/Configuration)).
+2. Copy [`build.properties.xml.example`](./build.properties.xml.example), [`jetty.properties.example`](./jetty.properties.example) and [`wrapper.local.conf.example`](./wrapper.local.conf.example) to the same names without `.example` and adapt them. These files belong to the installation and are not tracked by git. `build.properties.xml` holds what the build needs and takes effect at the next build. The build stops if it lacks a key of the example. `jetty.properties` (Jetty's threads, buffers and bind address) and `wrapper.local.conf` (heap and eXist's `conf.xml` values as `-Dorg.exist.…` system properties) take effect at the next restart of eXist.
 3. Build the software by using `ant install` in `mom.XRX`
 4. Start MOM-CA by using `ant start`. It will be reachable under `localhost:8181` by default or with the port chosen by you in step #2.
 5. You can restore a backup by using `ant restore-backup -Dbackup=[PATH_TO_BACKUP_FILE]`
@@ -50,8 +50,8 @@ It is possible to set various parameters that MOM-CA will use when building a do
 | Name              | Default       | Mandatory | Description                                                 |
 | ----------------- | ------------- | --------- | ----------------------------------------------------------- |
 | BACKUP_TRIGGER    | 0 0 4 \* \* ? | no        | The definition for the backup trigger cronjob.              |
-| CACHE_SIZE        | 256           | no        | The eXist cache size.                                       |
-| COLLECTION_CACHE  | 256           | no        | The eXist collection cache size.                            |
+| CACHE_SIZE        | 256           | no        | The eXist cache size in MB.                                 |
+| COLLECTION_CACHE  | 256           | no        | The eXist collection cache size in MB.                      |
 | HTTPS_PORT        | 8443          | no        | The HTTPS port the internal eXist Jetty server listens to.  |
 | HTTP_PORT         | 8181          | no        | The HTTP port the internal eXist Jetty server listens to.   |
 | INIT_MEMORY       | 256           | no        | The initial memory available to the database.               |
@@ -62,8 +62,7 @@ It is possible to set various parameters that MOM-CA will use when building a do
 | MAIL_USER         |               | no        | The email server user account name                          |
 | MAX_MEMORY        | 2048          | no        | The maximum memory available to the database.               |
 | PASSWORD          |               | yes       | The admin password to set during build.                     |
-| REVISION          |               | no        | Enable the versioning system. Currently has no effect.      |
-| SERVER_NAME       | localhost     | no        | The name of the internal server.                            |
+| PUBLIC_URL        | http://localhost:8181 | no | The address visitors use, without trailing slash. Links in emails and OAI records are built from it. |
 | SMTP_URL          |               | no        | The url of the smtp server to send mails with.              |
 | USE_SSL           | false         | no        | Whether or not BetterFORM/eXist understands SSL connections |
 

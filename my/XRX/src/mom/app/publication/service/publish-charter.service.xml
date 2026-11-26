@@ -104,7 +104,7 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
     </xrx:variable>
    <xrx:variable>
         <xrx:name>$archivist</xrx:name>
-        <xrx:expression>if ($archtag) then string-join(community:emails($archtag)) else ()</xrx:expression>
+        <xrx:expression>string-join(community:emails($archtag), ',')</xrx:expression>
    </xrx:variable>
   </xrx:variables>
   <xrx:init>
@@ -119,7 +119,7 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
           <from>{ xs:string(conf:param('platform-browser-title')) }</from>
           <to>{ xs:string($author) }</to>
           <cc>{ xs:string($xrx:user-id) }</cc>
-          <bcc> xs:string{$modmail} {if ($archivist) then concat(",", $archivist) else ()}</bcc>
+          <bcc>{ string-join(($modmail, $archivist)[. != ''], ',') }</bcc>
           <subject>MOM-CA - Editorial Service</subject>
           <message>
               <text>
@@ -137,10 +137,20 @@ MOM-CA with the following role: user
       </mail>
     </xrx:email>
   </xrx:emails>
+  <xrx:auth>
+    <xrx:rules>
+      <xrx:or>
+        <xrx:rule><xrx:user/><xrx:role>moderator</xrx:role></xrx:rule>
+        <xrx:rule><xrx:user/><xrx:community>{ metadata:atomid('archive', $archid) }</xrx:community></xrx:rule>
+      </xrx:or>
+    </xrx:rules>
+  </xrx:auth>
   <xrx:body>
 		{
 	  let $x := ''
 	  
+	  return
+	  if(not(publication:may-publish($atomid))) then response:set-status-code(403) else
 	  (: move saved charter to public area :)
 	  let $store-charter := 
 	    system:as-user('admin', conf:param('dba-password'), atom:PUTSILENT($feed, util:document-name($published-charter), $saved-charter))
@@ -151,8 +161,6 @@ MOM-CA with the following role: user
       <xrx:key>publish-charter-email</xrx:key>
     </xrx:sendmail>
 
-    (: remove old cached pageview:) 
-    let $cache := cache:remove("liveview", $atomid)
 	  
 		(: remove saved charter :)
 		let $remove-saved-charter :=

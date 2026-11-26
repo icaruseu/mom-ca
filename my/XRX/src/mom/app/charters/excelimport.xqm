@@ -41,6 +41,10 @@ import module namespace template="http://www.monasterium.net/NS/template"
 import module namespace assertion="http://www.monasterium.net/NS/assertion"
     at "../xrx/assertion.xqm";
 import module namespace excel="http://exist-db.org/xquery/excel";
+import module namespace conf="http://www.monasterium.net/NS/conf"
+    at "../xrx/conf.xqm";
+import module namespace metadata="http://www.monasterium.net/NS/metadata"
+    at "../metadata/metadata.xqm";
 
 declare variable $excelimport:schema :=  $xrx:live-project-db-base-collection/xs:schema[@id='cei'];
 
@@ -73,19 +77,44 @@ declare variable $excelimport:xsl-add-namespace :=
     </xsl:stylesheet>;
 
 
+(: a file betterFORM received as upload, as a path below the web application :)
+declare function excelimport:upload-path($fileuri as xs:string?) as xs:string? {
+
+    if(matches($fileuri, '^/upload/[^/]+(/[^/]+)*$') and not(contains($fileuri, '..'))) then $fileuri
+    else ()
+};
+
+(: the workbook to read: an upload, or the most recent Excel import of the fond or collection named in the request :)
+declare function excelimport:workbook-url($uploadtype as xs:string?, $fileuri as xs:string?, $data as node()?) as xs:anyURI? {
+
+    let $tokens :=
+        if($data//*:context = 'fond') then ($data//*:archid/text(), $data//*:fondid/text())
+        else $data//*:collectionid/text()
+    return
+    if($uploadtype = 'recent') then
+        if(empty($tokens) or (some $token in $tokens satisfies (contains($token, '/') or $token = ('', '.', '..')))) then ()
+        else xs:anyURI(concat('xmldb:exist://', metadata:base-collection-path('charter', $tokens, 'import.util'), $tokens[last()], '.Excel.xls'))
+    else
+        let $path := excelimport:upload-path($fileuri)
+        return
+        if(empty($path)) then () else xs:anyURI(concat('http://127.0.0.1:', conf:param('jetty-port'), $path))
+};
+
 declare function excelimport:workbookinfo($url) {
 
     try { excel:workbookinfo($url) } catch * { <excel:error>{$err:code} {$err:description}</excel:error> }
 };
 
+(: row numbers from a selection like "3-10, 12" :)
 declare function excelimport:chooserow($chooserow as xs:string) {
 
-    try {
-        util:eval(replace($chooserow, '-', ' to '))
-    }
-    catch * {
-        -1
-    }
+    if(matches($chooserow, '^\s*\d+(\s*-\s*\d+)?(\s*,\s*\d+(\s*-\s*\d+)?)*\s*$')) then
+        for $part in tokenize($chooserow, ',')
+        let $bounds := tokenize(normalize-space($part), '\s*-\s*')
+        return
+        if(count($bounds) = 2) then xs:integer($bounds[1]) to xs:integer($bounds[2])
+        else xs:integer($bounds[1])
+    else -1
 };
 
 declare function excelimport:row2cei($row as element(excel:row), $sheet-labels as xs:string+) as element() {

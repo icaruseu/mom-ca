@@ -14,8 +14,7 @@ $.widget( "ui.myCollectionsEdit", {
 
 
   options: {
-    requestRoot: "",
-    userid: ""
+    requestRoot: ""
   },
 
 

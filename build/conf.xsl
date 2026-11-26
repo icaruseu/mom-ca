@@ -2,8 +2,6 @@
 <!-- @author: Jochen Graf -->
 <xsl:stylesheet xmlns:xsl="http://www.w3.org/1999/XSL/Transform" version="1.0">
 
-  <xsl:param name="cache-size"/>
-  <xsl:param name="collection-cache"/>
   <xsl:param name="lucene-buffer"/>
   <xsl:param name="db-files"/>
   <xsl:param name="backup-cron-trigger"/>
@@ -39,21 +37,13 @@
     </xsl:attribute>
   </xsl:template>
 
-  <xsl:template match="//db-connection/@cacheSize">
-    <xsl:attribute name="cacheSize">
-      <xsl:value-of select="$cache-size"/>
-    </xsl:attribute>
-  </xsl:template>
-
+  <!-- XQuery may not call Java classes directly. -->
   <xsl:template match="//xquery/@enable-java-binding">
-    <xsl:attribute name="enable-java-binding">yes</xsl:attribute>
+    <xsl:attribute name="enable-java-binding">no</xsl:attribute>
   </xsl:template>
 
-  <xsl:template match="//db-connection/@collectionCache">
-    <xsl:attribute name="collectionCache">
-      <xsl:value-of select="$collection-cache"/>
-    </xsl:attribute>
-  </xsl:template>
+  <!-- MOM-CA runs no system commands, and an eXist administrator must not be able to. -->
+  <xsl:template match="//xquery/builtin-modules/module[@uri='http://exist-db.org/xquery/process']"/>
 
   <xsl:template match="//db-connection/@files">
     <xsl:attribute name="files">

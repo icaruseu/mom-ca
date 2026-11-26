@@ -96,8 +96,35 @@ declare function chimport:is-wellformed($url) {
   transform uploaded XML file
   if transformation fails (XSLT script has errors) throw an error
 :)
+(:~
+  Import stylesheets can be stored by importers and run with the rights of
+  the caller, so they may only transform their input: no functions that read
+  other documents or files, no imported or included stylesheets, no output
+  to other documents and no extension namespaces.
+:)
+declare function chimport:stylesheet-allowed($stylesheet as node()?) as xs:boolean {
+
+    let $xsl-namespace := 'http://www.w3.org/1999/XSL/Transform'
+    let $elements := $stylesheet/descendant-or-self::*
+    (: text nodes too, because XSLT 3 evaluates them with expand-text :)
+    let $expressions := replace(string-join(($elements/@*, $elements/text()), ' '), '\(:.*?:\)', ' ')
+    return
+    exists($stylesheet)
+    and not($elements[namespace-uri() = $xsl-namespace][local-name() = ('import', 'include', 'result-document')])
+    and not($elements/@*[local-name() = 'extension-element-prefixes'])
+    (: with any prefix, since any prefix can be bound to the function namespace, and as call or function reference :)
+    and not(matches($expressions, '(^|\C|:)(document|doc|doc-available|unparsed-text|unparsed-text-lines|unparsed-text-available|collection|uri-collection|function-lookup|transform|load-xquery-module|json-doc|environment-variable|available-environment-variables)\s*(\(|#)'))
+    and not(contains($expressions, 'Q{'))
+    and not(
+        some $element in $elements, $prefix in in-scope-prefixes($element)
+        satisfies matches(string(namespace-uri-for-prefix($prefix, $element)), '^java:|saxon\.sf\.net|exslt\.org|xalan|xml\.apache\.org', 'i')
+    )
+};
+
 declare function chimport:transform($data-as-xml, $stylesheet) {
 
+    if(not(chimport:stylesheet-allowed($stylesheet))) then <error>The stylesheet reads or writes outside its input and is not run.</error>
+    else
     try { transform:transform($data-as-xml, $stylesheet, ()) } catch * { <error>{ $err:description }</error> }
 };
 
@@ -105,7 +132,6 @@ declare function chimport:transform($data-as-xml, $stylesheet) {
   import wizard
 :)
 declare function chimport:publish-charters-model(
-    $request-root as xs:string,
     $xrx-import-xml as element(xrx:import)) as element() {
 
     <xf:model id="mpublish-charters">
@@ -113,7 +139,7 @@ declare function chimport:publish-charters-model(
         <xf:instance>{ $xrx-import-xml }</xf:instance>
 
         <xf:submission id="spublish-charters" 
-            action="{ $request-root }service/publish-charters" 
+            action="{ $xrx:localhost-request-base-url }service/publish-charters" 
             method="post" 
             replace="none">
             <xf:action ev:event="xforms-submit-error">
@@ -132,7 +158,6 @@ declare function chimport:publish-charters-model(
 };
 
 declare function chimport:remove-charters-model(
-    $request-root as xs:string,
     $xrx-import-xml as element(xrx:import),
     $imported-charters-cacheid as xs:string) as element() {
 
@@ -147,7 +172,7 @@ declare function chimport:remove-charters-model(
         </xf:instance>
 
         <xf:submission id="sremove-charters" 
-            action="{ $request-root }service/remove-charters" 
+            action="{ $xrx:localhost-request-base-url }service/remove-charters" 
             method="post" 
             replace="none">
             <!--

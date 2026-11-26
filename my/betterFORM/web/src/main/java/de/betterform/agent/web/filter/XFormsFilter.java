@@ -105,7 +105,8 @@ public class XFormsFilter implements Filter {
 
         HttpServletRequest  request  = (HttpServletRequest) srvRequest;
         HttpServletResponse response = (HttpServletResponse) srvResponse;
-        HttpSession         session  = request.getSession(true);
+        // Only XForms processing needs a session, so pages without forms
+        // (most anonymous requests) get none and can be cached
 
         /*
         if header "betterform-internal is present this means that the internal http client of the processor is the
@@ -158,12 +159,12 @@ public class XFormsFilter implements Filter {
 
         if(request.getParameter("isUpload") != null){
             //Got an upload...
-            handleUpload(request,response,session);
+            handleUpload(request,response,request.getSession(true));
         //TODO: XFORMS  PROCESSING: do we need to exit?
         }else if ("GET".equalsIgnoreCase(request.getMethod())  && request.getParameter(BetterFORMConstants.SUBMISSION_RESPONSE) != null) {
             doSubmissionReplaceAll(request, response);
         } else if ("GET".equalsIgnoreCase(request.getMethod())  && request.getParameter(BetterFORMConstants.SUBMISSION_RESPONSE_XFORMS) != null) {
-            doSubmissionReplaceAllXForms(request, response,session);
+            doSubmissionReplaceAllXForms(request, response,request.getSession(true));
         } else {
             /* do servlet request */
             LOG.info("Passing to Chain");
@@ -198,7 +199,7 @@ public class XFormsFilter implements Filter {
             if (handleRequestAttributes(request)) {
                 bufResponse.getOutputStream().close();
                 LOG.info("Start Filter XForm");
-                processXForms(request, response, session);
+                processXForms(request, response, request.getSession(true));
                 LOG.info("End Render XForm");
             } else {
                 srvResponse.getOutputStream().write(bufResponse.getData());

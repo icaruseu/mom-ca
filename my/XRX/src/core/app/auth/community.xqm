@@ -81,7 +81,7 @@ declare function community:add($userid as xs:string, $communityid as xs:string) 
                 <xrx:communities xmlns="http://www.monasterium.net/NS/xrx">
                     {(
                         $element,
-                        $document//xrx:community
+                        $document//xrx:community[normalize-space(.) != '']
                     )}
                 </xrx:communities>
             )

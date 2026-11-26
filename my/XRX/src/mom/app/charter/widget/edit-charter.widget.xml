@@ -428,7 +428,7 @@
 						(
                     	<xf:model id="embedded-charter-editor-model">
                     		<xf:action ev:event="xforms-ready">
-                    			<xf:load resource="{conf:param('request-root')}embeddedwidget/charter-editor?id={$atom-id}&amp;atom={$xrx:tokenized-uri[last()]}" show="embed" targetid="editor-div"/>
+                    			<xf:load resource="{$xrx:localhost-request-base-url}embeddedwidget/charter-editor?id={$atom-id}&amp;atom={$xrx:tokenized-uri[last()]}" show="embed" targetid="editor-div"/>
                     		</xf:action>
                     	</xf:model> 
                     	, 

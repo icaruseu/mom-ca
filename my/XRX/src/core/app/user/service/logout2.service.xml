@@ -37,7 +37,7 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
   <xrx:body>
     { 
       let $refer :=
-        request:get-parameter('refer', conf:param('request-root'))
+        user:site-path(request:get-parameter('refer', ''), conf:param('request-root'))
       let $logout := 
         user:logout()
       

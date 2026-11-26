@@ -838,6 +838,34 @@ p#first {{
 #copy-charter-popUp{{
  }}
 
+/* The skin's rules follow these in the compiled stylesheet, so each
+   print selector starts with html to outweigh them. */
+@media print {{
+  @page {{ margin: 2cm 1.8cm; font-family: "Trebuchet MS", sans-serif; font-size: 8pt; }}
+  html #header, html #navigation, html #default-footer, html #prev-next, html #downloads, html .actions,
+  html #graphicheader, html #graphics, html #change-image-links, html #imageviewerurls, html #viewport,
+  html #zoomerbar, html #open-image-tool-button, html #image-tool-widget, html #copy-legal-popUp,
+  html #select-collection-popUp, html #copy-charter-popUp, html #enhancedView,
+  html .image-tools-link, html .xrx-data-messages, html #noteBobble-1, html button, html input,
+  html select, html textarea, html script {{ display: none !important; }}
+  html #howToCite {{ display: block !important; }}
+  html span[style="color:white"] {{ visibility: hidden; }}
+  html body, html #main, html #content, html #inner-content, html #charter {{
+    position: static; left: auto; float: none; width: auto; min-height: 0; margin: 0; padding: 0; background: none;
+  }}
+  html body {{ font-size: 10pt; color: black; }}
+  html body, html #formWrapper {{ height: auto !important; overflow: visible !important; }}
+  html #idno-num {{ float: none !important; text-align: center; font-size: 18px; margin: 0 0 0.5cm 0; }}
+  html #issued {{ text-align: right; }}
+  html #abstract {{ margin: 0 0 0 5pt; }}
+  html #biblabstract, html #bibltenor {{ font-size: 8pt; margin-left: 10pt; }}
+  html #witList, html .witness-text {{ font-size: 10pt; font-style: italic; margin-left: 30pt; }}
+  html #tenor {{ text-indent: 10mm; line-height: 15pt; margin: 10pt 0 0 5pt; }}
+  html .note {{ font-size: 8pt; line-height: 12pt; }}
+  html .cei-corr[title]::after {{ content: " [" attr(title) "]"; font-size: 8pt; }}
+  html a {{ color: black; text-decoration: none; }}
+  html #diplomaticAnalysis, html #index {{ page-break-before: auto; }}
+}}
 
       </style>
   </xrx:csss>
@@ -860,8 +888,8 @@ p#first {{
     <xrx:resource>tag:www.monasterium.net,2011:/mom/resource/js/charter</xrx:resource>
   </xrx:jss>
   <xrx:model>
-    { bookmark:model(conf:param('request-root')) }
-    { publication:model(conf:param('request-root')) }
+    { bookmark:model() }
+    { publication:model() }
   </xrx:model>
   <xrx:divs>
      <xrx:div>
@@ -949,6 +977,8 @@ p#first {{
       <xrx:key>signature</xrx:key>
       <xrx:view>
         <div data-demoid="33f114f7-83e4-48b4-af9b-c2ba8ef8d59c">
+          <style type="text/css">@media print {{ @page {{ @top-left {{ content: "{ replace(string-join(('Monasterium.net', if($wcharter:context = 'fond') then ($charter:rarchiveid, $charter:rfondid) else $charter:rcollectionid), ' – '), '"', '\\"') }"; }} @bottom-center {{ content: "{ replace(concat(i18n:value('data-from-monasterium', $xrx:lang, 'Data from Monasterium.net'), ' – ', $xrx:http-request-root, substring-after($wcharter:atom-id, 'charter/'), '/charter'), '"', '\\"') }"; }} @bottom-right {{ content: counter(page); }} }} }}</style>
+          <script type="text/javascript">if (window.location.hash === '#print') {{ window.addEventListener('load', function () {{ window.print(); }}); }}</script>
           {
           if(starts-with($charter:rfondid,'MIB')) then
           (
@@ -1067,10 +1097,10 @@ p#first {{
               <xrx:default>Download XML</xrx:default>
             </xrx:i18n>
           </a>
-          <a href="{ conf:param('request-root')}service/pdf-export?id={ xmldb:encode($wcharter:atom-id) }&amp;lang={ $xrx:lang }" target="blank">
+          <a href="#print" onclick="window.print(); return false;">
             <xrx:i18n>
-              <xrx:key>pdf-export</xrx:key>
-              <xrx:default>PDF- Export</xrx:default>
+              <xrx:key>print</xrx:key>
+              <xrx:default>Print</xrx:default>
             </xrx:i18n>
           </a>
           {
@@ -1392,15 +1422,24 @@ p#first {{
             <page>
               { template:get('tag:www.monasterium.net,2011:/mom/template/charter-view', false()) }
               { util:expand($wcharter:charter) }
+              { charter:vocabularies($wcharter:charter) }
             </page>
-        (: Check for cached content; if available, use this. Otherwise to transformation and store to cache :)
-          let $cachedContent := cache:get("liveview", $wcharter:atom-id)
+        (: the view depends on the widget, the language, the highlighted search
+           and the charter's last change, so all of them are in the key :)
+          let $cache-key := string-join((
+              $wcharter:atom-id,
+              $xrx:mainwidget/xrx:id/text(),
+              $xrx:lang,
+              $search:q,
+              for $charter in $wcharter:charter[1] return string(xmldb:last-modified(util:collection-name($charter), util:document-name($charter)))
+            ), ' ')
+          let $cachedContent := cache:get("liveview", $cache-key)
           let $transform := 
             if($cachedContent) then
                 $cachedContent
             else
                 let $view := transform:transform($page, $wcharter:xsl, $wcharter:params)
-                let $stored := cache:put("liveview", $wcharter:atom-id, $view)
+                let $stored := cache:put("liveview", $cache-key, $view)
                 return $view
           
           return

@@ -11,6 +11,19 @@
     <xsl:text>/</xsl:text>
   </xsl:template>
 
+  <!-- Jetty's error page would show the exception's message, the error's reason and the Java stack to every visitor. -->
+  <xsl:template match="//Configure[@id='exist-webapp-context']">
+    <xsl:copy>
+      <xsl:apply-templates select="@*|node()"/>
+      <Set name="errorHandler">
+        <New class="org.exist.jetty.StatusOnlyErrorHandler">
+          <Set name="showStacks">false</Set>
+          <Set name="showMessageInTitle">false</Set>
+        </New>
+      </Set>
+    </xsl:copy>
+  </xsl:template>
+
   <xsl:template match="@*|*|comment()" priority="-2">
     <xsl:copy>
       <xsl:apply-templates select="@*|node()"/>

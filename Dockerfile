@@ -20,8 +20,7 @@ ARG MAIL_PASSWORD
 ARG MAIL_USER
 ARG MAX_MEMORY=2048
 ARG PASSWORD
-ARG REVISION=''
-ARG SERVER_NAME='localhost'
+ARG PUBLIC_URL='http://localhost:8181'
 ARG SMTP_URL
 ARG USE_SSL=false
 
@@ -43,34 +42,27 @@ WORKDIR /opt/momca/mom.XRX
 
 COPY . .
 
-RUN rm build.properties.xml &&\
-  echo '<?xml version="1.0" encoding="UTF-8"?>' >> build.properties.xml &&\
-  echo '<!-- @author: Jochen Graf -->' >> build.properties.xml &&\
+RUN echo '<?xml version="1.0" encoding="UTF-8"?>' > build.properties.xml &&\
   echo '<XRX>' >> build.properties.xml &&\
-  echo '<!-- ################################ XRX Project Settings ################################ -->' >> build.properties.xml &&\
   echo '<project-name>mom</project-name>' >> build.properties.xml &&\
-  echo '<deploy>core/**,mom/**</deploy>' >> build.properties.xml &&\
+  echo '<public-url>'"${PUBLIC_URL}"'</public-url>' >> build.properties.xml &&\
   echo '<password>'"${PASSWORD}"'</password>' >> build.properties.xml &&\
-  echo '<!-- ################################ Java Settings ################################ -->' >> build.properties.xml &&\
-  echo '<java>' >> build.properties.xml &&\
-  echo '<initmemory>'"${INIT_MEMORY}"'</initmemory>' >> build.properties.xml &&\
-  echo '<maxmemory>'"${MAX_MEMORY}"'</maxmemory>' >> build.properties.xml &&\
-  echo '</java>' >> build.properties.xml &&\
-  echo '<!-- ################################ eXist Settings ################################ -->' >> build.properties.xml &&\
+  echo '<deploy>core/**,mom/**</deploy>' >> build.properties.xml &&\
   echo '<exist>' >> build.properties.xml &&\
-  echo '<cache-size>'"${CACHE_SIZE}"'</cache-size>' >> build.properties.xml &&\
-  echo '<collection-cache>'"${COLLECTION_CACHE}"'</collection-cache>' >> build.properties.xml &&\
-  echo '<lucene-buffer>'"${LUCENE_BUFFER}"'</lucene-buffer>' >> build.properties.xml &&\
   echo '<backup-cron-trigger>'"${BACKUP_TRIGGER}"'</backup-cron-trigger>' >> build.properties.xml &&\
-  echo '<revision>'"${REVISION}"'</revision>' >> build.properties.xml &&\
+  echo '<lucene-buffer>'"${LUCENE_BUFFER}"'</lucene-buffer>' >> build.properties.xml &&\
+  echo '<user/>' >> build.properties.xml &&\
   echo '</exist>' >> build.properties.xml &&\
-  echo '<!-- ################################ Jetty Settings ################################ -->' >> build.properties.xml &&\
   echo '<jetty>' >> build.properties.xml &&\
   echo '<port>'"${HTTP_PORT}"'</port>' >> build.properties.xml &&\
   echo '<port-ssl>'"${HTTPS_PORT}"'</port-ssl>' >> build.properties.xml &&\
-  echo '<servername>'"${SERVER_NAME}"'</servername>' >> build.properties.xml &&\
   echo '</jetty>' >> build.properties.xml &&\
-  echo '</XRX>' >> build.properties.xml
+  echo '</XRX>' >> build.properties.xml &&\
+  touch jetty.properties &&\
+  echo "wrapper.java.initmemory=${INIT_MEMORY}" > wrapper.local.conf &&\
+  echo "wrapper.java.maxmemory=${MAX_MEMORY}" >> wrapper.local.conf &&\
+  echo "wrapper.java.additional.20=-Dorg.exist.db-connection.cacheSize=${CACHE_SIZE}M" >> wrapper.local.conf &&\
+  echo "wrapper.java.additional.21=-Dorg.exist.db-connection.collectionCache=${COLLECTION_CACHE}M" >> wrapper.local.conf
 
 RUN ant install &&\
   ant start &&\

@@ -26,19 +26,63 @@ module namespace crop="http://www.monasterium.net/NS/crop";
 
 import module namespace conf="http://www.monasterium.net/NS/conf"
     at "../xrx/conf.xqm";
+import module namespace auth="http://www.monasterium.net/NS/auth"
+    at "../auth/auth.xqm";
     
 declare namespace response="http://exist-db.org/xquery/response";
 declare namespace request="http://exist-db.org/xquery/request";
 declare namespace image="http://exist-db.org/xquery/image";
-declare namespace httpclient="http://exist-db.org/xquery/httpclient";
 declare namespace xmldb="http://exist-db.org/xquery/xmldb";
 declare namespace xrx="http://www.monasterium.net/NS/xrx";
 declare namespace tei="http://www.tei-c.org/ns/1.0";
 declare namespace atom="http://www.w3.org/2005/Atom";
+declare namespace httpclient="http://exist-db.org/xquery/httpclient";
 
 declare variable $crop:db-base-uri := conf:param('data-db-base-uri');
 
 import module "http://exist-db.org/xquery/util";
+
+(: 
+    image URLs the server may fetch for cropping: http or https to a named
+    host or a public IPv4 address, because the URL comes from the request.
+    Literal internal addresses and names that spell one are refused. A name
+    that resolves to an internal address cannot be recognised here, so the
+    server's outbound rules cover that case.
+:)
+declare function crop:fetchable-image-url($url as xs:string?) as xs:boolean {
+
+    let $authority := replace(substring-after($url, '://'), '[/?#\\].*$', '')
+    let $host := replace(lower-case(replace(replace($authority, '^.*@', ''), ':[0-9]*$', '')), '\.+$', '')
+    return
+    matches($url, '^https?://', 'i')
+    and matches($host, '^[a-z0-9.-]+$')
+    and not($host = 'localhost' or starts-with($host, 'localhost.') or ends-with($host, '.localhost'))
+    and not(matches($host, '^[0-9.]+$') and (
+        not(matches($host, '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$'))
+        or matches($host, '(^|\.)0[0-9]')
+    ))
+    (: internal IPv4 addresses, also inside names such as 127.0.0.1.nip.io or 10-0-0-1.example :)
+    and not(matches($host, '(^|[.-])(0|10|127)[.-][0-9]+[.-][0-9]+[.-][0-9]+([.-]|$)|(^|[.-])169[.-]254[.-]|(^|[.-])192[.-]168[.-]|(^|[.-])172[.-](1[6-9]|2[0-9]|3[01])[.-]'))
+    and not(matches($host, '^0x|\.0x'))
+};
+
+declare function crop:fetch-image($url as xs:string?) as xs:base64Binary? {
+    crop:fetch-image($url, 3)
+};
+
+(: The HTTP client follows no redirects itself, so every redirect target passes the same check as the first URL. :)
+declare function crop:fetch-image($url as xs:string?, $redirects-left as xs:integer) as xs:base64Binary? {
+    if(not(crop:fetchable-image-url($url))) then ()
+    else
+        let $response := httpclient:get(xs:anyURI($url), false(), <headers><header name="User-Agent" value="Mozilla/4.0"/></headers>)
+        let $location := string(($response/httpclient:headers/httpclient:header[lower-case(@name) = 'location']/@value)[1])
+        return
+        if($response/@statusCode = '200' and $response/httpclient:body/@type = 'binary') then xs:base64Binary($response/httpclient:body/text())
+        else if($response/@statusCode = ('301', '302', '303', '307', '308') and $location != '' and $redirects-left gt 0) then
+            let $target := try { string(resolve-uri($location, $url)) } catch * { () }
+            return crop:fetch-image($target, $redirects-left - 1)
+        else ()
+};
 
 declare function crop:crop-images($metadata)
 {
@@ -51,7 +95,7 @@ let $y1 := request:get-parameter("amp;y1","0")
 let $y2 := request:get-parameter("amp;y2","0")
 let $status := request:get-parameter("amp;status","0")
 let $delete := request:get-parameter("amp;id","0")
-let $file-name := xmldb:encode(request:get-parameter("amp;user","0"))
+let $file-name := xmldb:encode(xmldb:get-current-user())
 let $collection := concat($crop:db-base-uri, 'xrx.user/')
 let $name := substring-before(substring-after($metadata, 'name='), '?!')
 let $type := substring-before(substring-after($metadata, 'type='), '?!')
@@ -64,13 +108,10 @@ let $id := concat(concat(substring($name,1,2),substring($type,1,2)), translate($
 let $cropid :=  translate($code, '.', '')
 let $size := substring-before(substring-after($metadata, 'size='), '?!')
 let $anno-id := concat($size, $code)
-let $img := httpclient:get(xs:anyURI($pathToBinaryResource), true(),
-<headers>
-<header name="User-Agent" value="User-Agent: Mozilla/4.0"/>
-</headers>)
+let $img := crop:fetch-image($pathToBinaryResource)
  return 
 if(fn:compare($typus,"get")=0) then
-    image:crop($img/*[2]/text(), (xs:integer($x1), xs:integer($y1), xs:integer($x2), xs:integer($y2)), 'image/jpeg')
+    image:crop($img, (xs:integer($x1), xs:integer($y1), xs:integer($x2), xs:integer($y2)), 'image/jpeg')
 
 else if(fn:compare($typus,"relocate")=0) then 
     let $reldata := doc(concat(concat($collection, $file-name), ".xml"))//*:data[@*:id=$datasetid]
@@ -319,7 +360,7 @@ let $type := request:get-parameter("amp;type","0")
 let $side := request:get-parameter("amp;side","0")
 let $changeType := request:get-parameter("amp;changeType","0")
 let $id := request:get-parameter("amp;id","0")
-let $file-name := xmldb:encode(request:get-parameter("amp;user","0"))
+let $file-name := xmldb:encode(xmldb:get-current-user())
 let $collection := concat($crop:db-base-uri, 'xrx.user/')
 return
 if(fn:compare($typus,"list")=0) then
@@ -413,7 +454,7 @@ let $type := request:get-parameter("type","0")
 let $status := request:get-parameter("amp;status","0")
 let $id := request:get-parameter("amp;id","0")
 let $number := request:get-parameter("amp;requestid","0")
-let $file-name := xmldb:encode(request:get-parameter("amp;user","0"))
+let $file-name := xmldb:encode(xmldb:get-current-user())
 let $platform-id := request:get-parameter("amp;platformid","0")
 let $collection := concat($crop:db-base-uri, 'xrx.user/')
 let $publiccol := concat($crop:db-base-uri, 'metadata.charter.public/')
@@ -423,9 +464,18 @@ let $factor := request:get-parameter("amp;factor","0")
 let $fond := request:get-parameter("amp;fond","0")
 let $archive := request:get-parameter("amp;archive","0")
 let $charter := request:get-parameter("amp;charter","0")
+(: Publishing needs a moderator. A public annotation may also be changed or deleted by its author. :)
+let $is-moderator := auth:matches(<xrx:rule><xrx:user/><xrx:role>moderator</xrx:role></xrx:rule>)
+let $public-spans := doc(concat($publiccol, $archive, '/', $fond, '/', $charter, '.cei.xml'))//*:surface[@*:id=$id]//*:span
+let $is-author := exists($public-spans) and (every $span in $public-spans satisfies xmldb:decode(string($span/@*:resp)) = xmldb:get-current-user())
+let $allowed :=
+    if($type = ('directPub', 'accept') or ($type = 'updateAnno' and $status = 'report')) then $is-moderator
+    else if($type = ('updateAnno', 'deleteAnno')) then $is-moderator or $is-author
+    else true()
 return
 
-if(fn:compare($type,"ask")=0) then 
+if(not($allowed)) then (response:set-status-code(403), <response>forbidden</response>)
+else if(fn:compare($type,"ask")=0) then 
     let $moderator := doc(concat(concat($collection, $file-name), ".xml"))//*:moderator
     let $askelement := doc(concat(concat($collection, $file-name), ".xml"))//*:annotationelement[@*:id=$id]
     let $askexist := doc(concat(concat($collection, xmldb:encode($moderator)), ".xml"))//*:askelements
@@ -768,7 +818,7 @@ let $nid := request:get-parameter("amp;number","0")
 let $changeType := request:get-parameter("amp;changeType","0")
 let $id := request:get-parameter("amp;id","0")
 let $singleID := request:get-parameter("amp;dataid","0")
-let $file-name := xmldb:encode(request:get-parameter("amp;user","0"))
+let $file-name := xmldb:encode(xmldb:get-current-user())
 let $send-user := request:get-parameter("amp;sendUser","0")
 let $collection := concat($crop:db-base-uri, 'xrx.user/')
 let $name := substring-before(substring-after($metadata, 'name='), '?!')
@@ -781,8 +831,17 @@ let $currentdate := current-date()
 let $code := xs:string(sum((year-from-dateTime($actualdate),month-from-dateTime($actualdate),day-from-dateTime($actualdate),hours-from-dateTime($actualdate),minutes-from-dateTime($actualdate),seconds-from-dateTime($actualdate))))
 let $newid := concat(concat(substring($name,1,2),substring($type,1,2)), translate($code, '.', ''))
 let $cropid :=  translate($code, '.', '')
+(: Publishing needs a moderator. An entry of the public image collection may also be changed by the user it belongs to. :)
+let $is-moderator := auth:matches(<xrx:rule><xrx:user/><xrx:role>moderator</xrx:role></xrx:rule>)
+let $owners := doc($savepath)//*:cropelement[@*:id=$id]/@*:user
+let $is-owner := exists($owners) and (every $owner in $owners satisfies xmldb:decode(string($owner)) = xmldb:get-current-user())
+let $allowed :=
+    if($typus = ('accept', 'publishNewMod', 'publishExistMod')) then $is-moderator
+    else if($typus = 'editCollection') then $is-moderator or $is-owner
+    else true()
 return
-if(fn:compare($typus,"AskNewData")=0) then 
+if(not($allowed)) then (response:set-status-code(403), <response>forbidden</response>)
+else if(fn:compare($typus,"AskNewData")=0) then 
     let $moderator := doc(concat(concat($collection, $file-name), ".xml"))//*:moderator
     let $askelement := doc(concat(concat($collection, $file-name), ".xml"))//*:data[@*:id=$id]
     let $askexist := doc(concat(concat($collection, xmldb:encode($moderator)), ".xml"))//*:askcrops

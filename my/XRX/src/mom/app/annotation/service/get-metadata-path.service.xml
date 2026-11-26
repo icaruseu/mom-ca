@@ -35,6 +35,11 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
             <xrx:translateflag>false</xrx:translateflag>
         </xrx:processor>
     </xrx:init>
+    <xrx:auth>
+      <xrx:rules>
+        <xrx:rule><xrx:user/><xrx:dbgroup>atom</xrx:dbgroup></xrx:rule>
+      </xrx:rules>
+    </xrx:auth>
     <xrx:body>
 	  {
 	  (: get charter file and searched tag :)
@@ -52,8 +57,7 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
                                 xs:string("true")
                               else
                                 xs:string("false")
-    let $siblings-expression := concat("$charter-file//", $searched-tag-name, "[@facs = '", $annotation:zone-id, "']/preceding-sibling::", $searched-tag-name)
-    let $num-of-siblings     := count(util:eval($siblings-expression))
+    let $num-of-siblings     := count($charter-file//*[node-name(.) = $searched-tag-name][@facs = $annotation:zone-id]/preceding-sibling::*[node-name(.) = $searched-tag-name])
     return
       <response>
         <siblings>{ $siblings-available }</siblings>

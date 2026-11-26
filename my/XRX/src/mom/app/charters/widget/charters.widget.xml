@@ -128,8 +128,8 @@ div.clear {{
     <xrx:resource>tag:www.monasterium.net,2011:/xrx/resource/jquery/ui/button</xrx:resource>
   </xrx:jss>
   <xrx:model>
-    { bookmark:model(conf:param('request-root')) }
-    { publication:model(conf:param('request-root')) }
+    { bookmark:model() }
+    { publication:model() }
   </xrx:model>
   <xrx:view>
     <div data-demoid="05c16060-d07c-4d35-8991-c409ccce2619" id="charters">

@@ -47,8 +47,6 @@ module namespace account="http://www.monasterium.net/NS/account";
 
 import module namespace conf="http://www.monasterium.net/NS/conf"
     at "../xrx/conf.xqm";
-import module namespace upd="http://www.monasterium.net/NS/upd"
-    at "../xrx/upd.xqm";
 import module namespace atom="http://www.w3.org/2005/Atom"
     at "../data/atom.xqm";
 
@@ -71,8 +69,6 @@ declare variable $account:user-groups := ('guest', 'atom');
 declare variable $account:admin-user := 'admin';
 (: password of the DB admin user :)
 declare variable $account:admin-pass := conf:param('dba-password');
-(:  :)
-declare variable $account:current-date-time := current-dateTime();
 
 
 
@@ -85,18 +81,14 @@ declare variable $account:current-date-time := current-dateTime();
     ##################
 :)
 
-(: 
-    helper function which removes all passwords
-    which were temporarly saved into the user.xml
-:)
-declare function account:remove-password($user-xml) {
-    let $remove-password := 
-        upd:replace-element-content($user-xml//xrx:password, text{''})
-    let $remove-repeat-password := 
-        upd:replace-element-content($remove-password//xrx:username, text{''})
-    return
-    $remove-repeat-password
-    
+(: a copy of a user document without the password fields :)
+declare function account:remove-password($node) {
+    typeswitch($node)
+    case document-node() return document { for $child in $node/node() return account:remove-password($child) }
+    case element(xrx:password) return element { node-name($node) } { $node/@* }
+    case element(xrx:username) return element { node-name($node) } { $node/@* }
+    case element() return element { node-name($node) } { $node/@*, for $child in $node/node() return account:remove-password($child) }
+    default return $node
 };
 
 (: 
@@ -108,168 +100,166 @@ declare function account:is-known-user($email, $password) {
     xmldb:login(conf:param('xrx-user-db-base-uri'), $email, $password, false())
 };
 
-(: 
-    helper function which creates a char salad
-    which can be appended as a request parameter 
-    by the account email service
-    also saves confirmation code and timestamp to
-    cache for validation
-:)
-declare function account:confirmation-code($email) {
-
-    let $email-as-binary := util:string-to-binary($email, 'UTF-8')
-    let $confirmation-code := util:uuid()
-    let $userreset-config := map { "maximumSize": "100"}
-    let $userreset-cache := if (cache:names() != 'userreset') then cache:create('userreset', $userreset-config) else ()
-    let $userreset-entry := map {
-        "code": $confirmation-code,
-        "expires": current-dateTime() + xs:dayTimeDuration('PT1H')
-    }
-    let $userreset-put := cache:put('userreset', $email, $userreset-entry)
-    return
-        concat($email-as-binary, ',', $confirmation-code)
-};
-(: 
-    function creates a new account which has then 
-    to be activated  
-:)
-declare function account:create-user($user-xml) {
-   
-    let $password := $user-xml//xrx:password/text()
-    let $email := $user-xml//xrx:email/text()
-    let $resource := concat(xmldb:encode($email), '.xml')
-    let $create-user-xml := atom:POST(conf:param('xrx-user-atom-base-uri'), $resource, $user-xml)
-    return
-    ()
-    
+declare function account:exists-user($email as xs:string) as xs:boolean {
+    system:as-user($account:admin-user, $account:admin-pass, xmldb:exists-user($email))
 };
 
-(: helper function to  :)
+(: a user with a profile and an enabled database account :)
+declare function account:is-active($email as xs:string) as xs:boolean {
+    exists(collection(conf:param('xrx-user-db-base-uri'))/xrx:user[xrx:email = $email])
+    and system:as-user($account:admin-user, $account:admin-pass, xmldb:exists-user($email) and sm:is-account-enabled($email))
+};
+
 declare function account:email-from-code($code as xs:string) as xs:string {
-
     let $email-binary := substring-before($code, ',')
     let $email := util:binary-to-string(xs:base64Binary($email-binary))
     return
     $email
 };
 
-(:
-    function activates a account after
-    a user has clicked the 'confirm account
-    link' sended by the account email service
-:)
-declare function account:confirm($code as xs:string) as xs:string {
+(: a code for a link: the email address in base64 and a random token :)
+declare function account:new-code($email as xs:string) as xs:string {
+    concat(util:string-to-binary($email, 'UTF-8'), ',', util:uuid())
+};
 
-    let $email := account:email-from-code($code)
-    let $user-xml := collection(conf:param('xrx-user-db-base-uri'))//xrx:user[xrx:email=$email]
-    let $password := $user-xml//xrx:password/text()
-    let $login := xmldb:login(conf:param('xrx-user-db-base-uri'), $account:admin-user, $account:admin-pass)
-    let $create-user-account := 
-        if(not(xmldb:exists-user($email))) then xmldb:create-user($email, $password, $account:user-groups, '')
-        else xmldb:change-user($email, $password, $account:user-groups, '')
-    let $remove-password := account:remove-password($user-xml)
-    let $update-user-xml := atom:POST(conf:param('xrx-user-atom-base-uri'), concat(xmldb:encode($email), '.xml'), $remove-password)
-    let $logout := xmldb:login(conf:param('xrx-user-db-base-uri'), 'guest', 'guest')
+(: pending registrations, readable by dba accounts only, because their codes enable accounts :)
+declare variable $account:registration-collection := concat(conf:param('data-db-base-uri'), 'xrx.registration');
+
+(: an existing database account that only the website created: accounts of the database itself, such as admin and the dba accounts, have other groups :)
+declare function account:is-website-account($email as xs:string) as xs:boolean {
+    let $groups := system:as-user($account:admin-user, $account:admin-pass, sm:get-user-groups($email))
     return
-    $email
+    exists($groups) and (every $group in $groups satisfies $group = $account:user-groups)
 };
 
 (:
-    function sets a new password after a
-    user has clicked the 'new password link'
-    sended by the account email service
+    Registers a user. The database account is created, or reset for an
+    address whose profile was removed or never confirmed, and stays disabled
+    until the code from the email confirms it, so the password is stored
+    nowhere else. Returns the code, or nothing for an active user or a name
+    that belongs to a database account the website didn't create.
+:)
+declare function account:register($user-xml) as xs:string? {
+    let $email := string($user-xml//xrx:email[1])
+    let $password := string($user-xml//xrx:password[1])
+    return
+    if ($email = '' or $password = '' or count($user-xml//xrx:email) ne 1 or not(contains($email, '@')) or account:is-active($email)
+        or (account:exists-user($email) and not(account:is-website-account($email)))) then ()
+    else
+        let $code := account:new-code($email)
+        let $registered := system:as-user($account:admin-user, $account:admin-pass, (
+            if (xmldb:exists-user($email)) then xmldb:change-user($email, $password, $account:user-groups, '')
+            else xmldb:create-user($email, $password, $account:user-groups, ''),
+            sm:set-account-enabled($email, false()),
+            if (xmldb:collection-available($account:registration-collection)) then ()
+            else (
+                xmldb:create-collection(conf:param('data-db-base-uri'), 'xrx.registration'),
+                sm:chmod(xs:anyURI($account:registration-collection), 'rwx------')
+            ),
+            xmldb:store($account:registration-collection, concat(xmldb:encode($email), '.xml'),
+                <xrx:registration email="{ $email }" code="{ substring-after($code, ',') }" expires="{ current-dateTime() + xs:dayTimeDuration('P1D') }"/>),
+            sm:chmod(xs:anyURI(concat($account:registration-collection, '/', xmldb:encode($email), '.xml')), 'rw-------'),
+            atom:POST(conf:param('xrx-user-atom-base-uri'), concat(xmldb:encode($email), '.xml'), account:remove-password($user-xml))
+        ))
+        return $code
+};
+
+(:
+    Enables the account of a registration after its owner has clicked the
+    link from the email. Returns the email address, or '' for an unknown,
+    used or expired code.
+:)
+declare function account:confirm($code as xs:string) as xs:string {
+    let $email := account:email-from-code($code)
+    let $resource := concat(xmldb:encode($email), '.xml')
+    return
+    system:as-user($account:admin-user, $account:admin-pass,
+        let $registration := doc(concat($account:registration-collection, '/', $resource))/xrx:registration
+        return
+        if (empty($registration) or $registration/@code ne substring-after($code, ',') or current-dateTime() gt xs:dateTime($registration/@expires)
+            or empty(collection(conf:param('xrx-user-db-base-uri'))/xrx:user[xrx:email = $email]) or not(xmldb:exists-user($email))) then ''
+        else (
+            sm:set-account-enabled($email, true()),
+            xmldb:remove($account:registration-collection, $resource),
+            $email
+        )
+    )
+};
+
+(:
+    A password reset code for an active user, with the random password it
+    sets, kept in memory for an hour. Returns nothing for other addresses,
+    so requests for unknown addresses store nothing.
+:)
+declare function account:reset-code($email as xs:string) as xs:string? {
+    if (not(account:is-active($email))) then ()
+    else
+        let $code := account:new-code($email)
+        let $create := if (cache:names() = 'passwordreset') then () else cache:create('passwordreset', map { 'maximumSize': 1000 })
+        let $put := cache:put('passwordreset', $email, map {
+            'code': substring-after($code, ','),
+            'password': account:random-password(),
+            'expires': current-dateTime() + xs:dayTimeDuration('PT1H')
+        })
+        return $code
+};
+
+(: the cache entry of a password reset code, if the code is valid :)
+declare function account:reset-entry($code as xs:string) as map(*)? {
+    let $email := account:email-from-code($code)
+    let $entry := cache:get('passwordreset', $email)
+    return
+        if (empty($entry) or not($entry?code = substring-after($code, ',')) or current-dateTime() gt $entry?expires) then ()
+        else $entry
+};
+
+(:
+    function sets the new password from the
+    reset code's cache entry after a user has
+    clicked the 'new password link' sended by
+    the account email service
 :)
 declare function account:reset-password($code) {
-    let $code1 := substring-before($code, ',')
-    let $confirmation-code := substring-after($code, ',')
-    let $email := util:binary-to-string(xs:base64Binary($code1))
-    let $entry := cache:get('userreset', $email)
+    let $email := account:email-from-code($code)
+    let $entry := account:reset-entry($code)
     return
-        if (empty($entry)) then ()
-        else if (not($entry?code = $confirmation-code)) then ()
-        else if (current-dateTime() gt $entry?expires) then (
-            let $remove-cache := cache:remove('userreset', $email)
-            return ()
-        )
+        if (empty($entry?password) or not(account:is-active($email))) then ()
         else (
-            let $new-password := account:new-password($code)
             let $change-user :=
                 system:as-user(
                     $account:admin-user,
                     $account:admin-pass,
-                    xmldb:change-user($email, $new-password, $account:user-groups, '')
+                    xmldb:change-user($email, $entry?password, $account:user-groups, '')
                 )
-            let $remove-cache := cache:remove('userreset', $email)
+            let $remove-cache := cache:remove('passwordreset', $email)
             return
-                $new-password
+                $entry?password
         )
 };
 
-(: 
-    helper function to encrypt a email address 
-    useful for the account email service 
-:)
-declare function account:email-as-binary($email) {
-
-    util:string-to-binary($email, 'UTF-8')
+(: a random password for a reset :)
+declare function account:random-password() as xs:string {
+    substring(translate(util:uuid(), '-', ''), 1, 12)
 };
 
-(: helper function to 'guess' a new password :)
-declare function account:new-password($code as xs:string) as xs:string {
-
-    substring($code, 1, 8)
+(: the password a reset code sets :)
+declare function account:new-password($code as xs:string) as xs:string? {
+    account:reset-entry($code)?password
 };
 
-(: 
-    function handles the reset of a new password sended 
-    by the account email service 
-:)
-declare function account:request-password($email) {
-    
-    let $user-exists := 
-        if(count(collection(conf:param('xrx-user-db-base-uri'))/xrx:user[xrx:email=$email]) = 1) then true()
-        else false()
-    return
-    $user-exists
-};
-
-(:  :)
-declare function account:update-user($user-xml) {
-
-    let $email := $user-xml//xrx:email/text()
-    let $password := $user-xml//xrx:password/text()
-    let $auth := account:is-known-user($email, $password)
-    let $remove-password := account:remove-password($user-xml)
-    let $update-user := 
-        if($auth) then
-        (
-            atom:POST(conf:param('xrx-user-atom-base-uri'), concat(xmldb:encode($email), '.xml'), $remove-password),
-            system:as-user(
-                $account:admin-user,
-                $account:admin-pass,
-                xmldb:change-user($email, $password, $account:user-groups, '')
-            )
-        )
-        else()
-    return
-    $auth
-};
-
-(: function updates the user profile :)
-declare function account:change-user-data($data) {
-    
-    let $email := $data//xrx:email/text()
-    return
+(: function updates the profile of the user handed over :)
+declare function account:change-user-data($email as xs:string, $data) {
+    if ($email = 'guest' or count($data//xrx:email) ne 1 or not($data//xrx:email = $email)) then ()
+    else
     system:as-user(
         $account:admin-user,
         $account:admin-pass,
-        atom:POST(conf:param('xrx-user-atom-base-uri'), concat(xmldb:encode($email), '.xml'), $data)
+        atom:POST(conf:param('xrx-user-atom-base-uri'), concat(xmldb:encode($email), '.xml'), account:remove-password($data))
     )
 };
 
 (: function changes the password of a user :)
 declare function account:change-password($email, $data) {
-    
     let $oldpassword := $data//xrx:oldpassword/text()
     let $newpassword := $data//xrx:newpassword/text()
     let $auth := account:is-known-user($email, $oldpassword)
@@ -287,22 +277,20 @@ declare function account:change-password($email, $data) {
 
 (: function removes a user account :)
 declare function account:remove-user($email, $password) {
-    
     let $auth := account:is-known-user($email, $password)
     let $remove-user-xml :=
         if($auth) then
-        (
             (: TODO: remove personal data like saved charters :)
-            xmldb:login('/db', $account:admin-user, $account:admin-pass),
-            xmldb:remove(conf:param('xrx-user-db-base-uri'), concat(xmldb:encode($email), '.xml')),
+            system:as-user(
+                $account:admin-user,
+                $account:admin-pass,
+                xmldb:remove(conf:param('xrx-user-db-base-uri'), concat(xmldb:encode($email), '.xml'))
+            )
             (: 
                 The database account should never be removed
                 otherwise backup and restore of XML resources
                 doesnt work any more
             :)
-            (: xmldb:delete-user($email), :)
-            xmldb:login('/db', 'guest', 'guest')
-        )
         else()
     return
     $auth

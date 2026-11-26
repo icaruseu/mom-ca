@@ -5,14 +5,12 @@
   <xsl:param name="project-name"/>
   <xsl:param name="xrx-live-db-base-collection-path"/>
 
+  <!-- Forwards to servlets that web.xsl removes, and eXist's sample collections. -->
+  <xsl:template match="//exist:forward[@servlet='jnlp' or @servlet='milton' or @servlet='RestXqServlet' or @servlet='OAuthServlet' or @servlet='ScaleImageJAI' or @servlet='JMXServlet']"/>
+  <xsl:template match="//exist:root[@pattern='/apps/library' or @pattern='/apps/tamboti' or @pattern='/solutions']"/>
+
   <xsl:template match="//exist:root[@pattern='.*'][@path='/']">
 
-    <!--
-      if there is a conflict between a file system and
-      a database request, all resources on file system
-      should be at least reachable starting with /fs
-    -->
-    <exist:root pattern="/fs" path="/"/>
     <xsl:element name="exist:root">
       <xsl:attribute name="pattern">
         <xsl:text>/</xsl:text>

@@ -43,4 +43,9 @@ Welcome to MOM-CA!
       </mail>
     </xrx:email>
   </xrx:emails>
+  <xrx:auth>
+    <xrx:rules>
+      <xrx:rule><xrx:user/><xrx:anyone/></xrx:rule>
+    </xrx:rules>
+  </xrx:auth>
 </xrx:service>

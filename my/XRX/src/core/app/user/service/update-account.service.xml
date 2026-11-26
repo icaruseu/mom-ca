@@ -36,7 +36,7 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
   </xrx:init>
   <xrx:body>
 		{
-		let $change := account:change-user-data($data)
+		let $change := account:change-user-data($xrx:user-id, $data)
 		return
 		if($change) then
 		<response status="1">

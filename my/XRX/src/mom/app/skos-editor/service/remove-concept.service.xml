@@ -46,6 +46,11 @@
             <xrx:expression>xmldb:get-current-user()</xrx:expression>
         </xrx:variable>
     </xrx:variables>
+    <xrx:auth>
+      <xrx:rules>
+        <xrx:rule><xrx:user/><xrx:dbgroup>atom</xrx:dbgroup></xrx:rule>
+      </xrx:rules>
+    </xrx:auth>
     <xrx:body>
         {
         if ($session-username != 'guest') then (

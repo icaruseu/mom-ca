@@ -73,7 +73,7 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
 	  (: GET :)
     let $atom-get-url := 
       concat(
-        conf:param('request-root'),
+        $xrx:localhost-request-base-url,
         'atom/GET',
         conf:param('xrx-htdoc-atom-base-uri'),
         $xrx:lang,
@@ -87,7 +87,7 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
     (: PUT :)
     let $atom-put-url := 
       concat(
-        conf:param('request-root'), 
+        $xrx:localhost-request-base-url,
         'atom/PUT',
         conf:param('xrx-htdoc-atom-base-uri'),
         $xrx:lang, 
@@ -101,8 +101,8 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
     (: POST :)
      let $atom-post-url := 
        concat(
-         conf:param('request-root'),
-         'atom/POST', 
+         $xrx:localhost-request-base-url,
+         'atom/POST',
          conf:param('xrx-htdoc-atom-base-uri'),
          $xrx:lang, 
          '/', 

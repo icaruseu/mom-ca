@@ -284,7 +284,7 @@ We expect VdU/VRET to be distributed in the future with a license more lenient t
  </xrx:parameter>
    <xrx:parameter>
     <xrx:name>$wblock-navi:date-elements</xrx:name>
-    <xrx:expression>img:years($wcharters:metadata-charter-collection)</xrx:expression>    
+    <xrx:expression>$wcharter:date-elements</xrx:expression>
   </xrx:parameter>
       <xrx:parameter>
       <xrx:name>$wblock-navi:block-strings</xrx:name>

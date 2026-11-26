@@ -301,8 +301,7 @@ public class ProcessMonitor implements BrokerPoolService {
 
 	
 	public void killAll(long waitTime) {
-        // directly called from BrokerPool itself. no need to synchronize.
-		for(final XQueryWatchDog watchdog : runningQueries) {
+		for(final XQueryWatchDog watchdog : getRunningXQueries()) {
 			LOG.debug("Killing query: " + 
 			        ExpressionDumper.dump(watchdog.getContext().getRootExpression()));
 			watchdog.kill(waitTime);

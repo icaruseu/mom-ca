@@ -138,8 +138,8 @@ right:220px;
     </style>
   </xrx:csss>
   <xrx:model>
-    { bookmark:model(conf:param('request-root')) }
-    { publication:model(conf:param('request-root')) }
+    { bookmark:model() }
+    { publication:model() }
   </xrx:model>
   <xrx:view>
   {

@@ -24,6 +24,7 @@ We expect VdU/VRET to be distributed in the future with a license more lenient t
 
 (: w3c namespaces :)
 declare namespace xhtml="http://www.w3.org/1999/xhtml";
+declare namespace exerr="http://www.exist-db.org/xqt-errors/";
 declare namespace xf="http://www.w3.org/2002/xforms";
 declare namespace ev="http://www.w3.org/2001/xml-events";
 declare namespace xsl="http://www.w3.org/1999/XSL/Transform";
@@ -88,6 +89,10 @@ declare function local:etag-from-uri($path-to-binary-resource as xs:string, $dom
     )
 };
  
+declare function local:http-date($date-time as xs:dateTime) as xs:string {
+    format-dateTime(adjust-dateTime-to-timezone($date-time, xs:dayTimeDuration('PT0H')), '[FNn,*-3], [D01] [MNn,*-3] [Y0001] [H01]:[m01]:[s01] GMT', 'en', (), ())
+};
+
 declare function local:cached-resource( 
     $original-path as xs:string?,
     $path-to-binary-resource as xs:string,
@@ -109,16 +114,12 @@ declare function local:cached-resource(
     else 
     (
         let $last-modified := xmldb:last-modified($collection, $file)
-        let $etag := local:etag($path-to-binary-resource, $last-modified, $domain)
-        let $if-modified-since := request:get-header('If-Modified-Since')
+        (: the ETag contains the modification time, so it alone decides about 304 :)
+        let $etag := concat('"', local:etag($path-to-binary-resource, $last-modified, $domain), '"')
+        let $none-match := for $tag in tokenize(request:get-header('If-None-Match'), ',') return replace(normalize-space($tag), '^W/', '')
         let $expire-after := if(empty($expires-after)) then xs:dayTimeDuration('P365D') else $expires-after
-        let $pragma:= response:set-header('Pragma', 'o')
         return
-        if(not($do-not-cache = 'true') = true() and (
-                (request:get-header('If-None-Match') = $etag ) = true() and
-                ((string-length($if-modified-since) > 0) = true() and ($if-modified-since >= xs:string($last-modified)) = true()) = true()
-            )
-        ) 
+        if(not($do-not-cache = 'true') and $etag = $none-match) 
         then
         (
             response:set-status-code(304),
@@ -131,8 +132,7 @@ declare function local:cached-resource(
             let $headers := 
             (
                 response:set-header('ETag', $etag),
-                response:set-header('Last-Modified', xs:string($last-modified)),
-                response:set-header('Expires', xs:string(dateTime(current-date(), util:system-time()) + $expire-after)),
+                response:set-header('Last-Modified', local:http-date($last-modified)),
                 if($do-not-cache = 'true') then 
                 (
                     response:set-header('Cache-Control', 'no-cache, no-store, max-age=0, must-revalidate'),
@@ -157,6 +157,10 @@ declare function local:cached-resource(
 declare function local:eval($xrx as element()) {
 
     let $serialize := util:serialize($xrx, ())
+    (: a session created inside the evaluation stays invisible to the
+       rest of it, so values stored there would read back empty :)
+    let $session := if(contains($serialize, 'session:')) then session:create() else ()
+    let $remember := request:set-attribute('xrx.evaluated-source', $serialize)
     return
     if($serialize != '') then util:eval($serialize, false())
     else()
@@ -169,17 +173,48 @@ declare function local:eval($xrx as element()) {
     #
     ##################
 :)
+(:
+    Atom writes over HTTP come only from the editing widgets, so each
+    feed gets the rule of the widget that writes it. Services call the
+    atom module directly and are checked by their own rules.
+:)
+declare function local:atom-write-allowed($atom-action as xs:string) as xs:boolean {
+
+    let $feed := xmldb:decode($atom:feed)
+    let $all-tokens := tokenize($feed, '/')[. != '']
+    (: feeds with tokens start with the data collection's path :)
+    let $tokens := if($all-tokens[1] = 'db' and $all-tokens[2] = 'mom-data') then subsequence($all-tokens, 3) else $all-tokens
+    let $feed-position := if($tokens[1] = 'xrx.htdoc' or starts-with($tokens[1], 'metadata.')) then 1 else ()
+    let $collection := $tokens[$feed-position]
+    let $metadata-manager := <xrx:rule><xrx:user/><xrx:role>metadata-manager</xrx:role></xrx:rule>
+    return
+    if(contains($atom:feed, '..') or contains($feed, '..') or empty($feed-position)) then false()
+    else if($collection = 'xrx.htdoc') then
+        $atom-action = ('PUT', 'POST') and auth:matches(<xrx:rule><xrx:user/><xrx:role>html-author</xrx:role></xrx:rule>)
+    else if($collection = ('metadata.archive.public', 'metadata.fond.public')) then
+        $atom-action = ('PUT', 'POST') and (
+            auth:matches($metadata-manager)
+            or auth:matches(<xrx:rule><xrx:user/><xrx:community>{ metadata:atomid('archive', $tokens[$feed-position + 1]) }</xrx:community></xrx:rule>)
+        )
+    else if($collection = 'metadata.collection.public') then
+        $atom-action = 'PUT' and auth:matches($metadata-manager)
+    else if($collection = 'metadata.charter.saved') then
+        $atom-action = ('POST', 'CONTRIBUTE') and auth:matches(<xrx:rule><xrx:user/><xrx:dbgroup>atom</xrx:dbgroup></xrx:rule>)
+    else false()
+};
+
 (: main function to process atom requests :)
 declare function local:mode-atom() {
-    
+
     let $atom-action := $xrx:tokenized-uri[2]
-    
+
     return
-    
+
     if($atom-action = 'GET') then atom:GET()
+    else if($atom-action = ('PUT', 'POST', 'DELETE', 'CONTRIBUTE') and not(local:atom-write-allowed($atom-action))) then
+        response:set-status-code(403)
     else if($atom-action = 'PUT') then atom:PUT($data)
     else if($atom-action = 'POST') then atom:POST($data)
-    else if($atom-action = 'DELETE') then atom:DELETE()
     else if($atom-action = 'CONTRIBUTE') then atom:CONTRIBUTE($data)
     else()
 };
@@ -251,46 +286,72 @@ declare function local:mode-embeddedwidget() {
 };
 
 (: main function to process main widgets :)
+(:
+    The ETag of a public charter page for anonymous visitors: the last change
+    of the charter, of its fond and archive or its collection, and of the
+    compiled page, plus the language and the date. A cache can then keep the
+    page and revalidate it with a lookup instead of a rendering. The previous
+    and next links and the vocabulary labels can be up to a day old.
+:)
+declare function local:charter-etag($compiled-mainwidget as element()) as xs:string? {
+
+    let $tokens := $xrx:tokenized-uri
+    let $path-tokens :=
+        if(count($tokens) = 4 and $tokens[4] = 'charter') then subsequence($tokens, 1, 3)
+        else if(count($tokens) = 3 and $tokens[3] = 'charter') then subsequence($tokens, 1, 2)
+        else ()
+    return
+    if(empty($path-tokens) or $path-tokens = ('', '.', '..')) then ()
+    else
+        let $data := conf:param('data-db-base-uri')
+        let $context-path := string-join(for $token in $path-tokens[position() lt last()] return xmldb:encode($token), '/')
+        let $collection := concat($data, 'metadata.charter.public/', $context-path)
+        let $resource := concat(xmldb:encode($path-tokens[last()]), '.cei.xml')
+        let $context-collections :=
+            if(count($path-tokens) = 3) then (concat($data, 'metadata.fond.public/', $context-path), concat($data, 'metadata.archive.public/', xmldb:encode($path-tokens[1])))
+            else (concat($data, 'metadata.collection.public/', $context-path), concat($data, 'metadata.mycollection.public/', $context-path))
+        return
+        if(not(doc-available(concat($collection, '/', $resource)))) then ()
+        else
+            let $changes := (
+                xmldb:last-modified($collection, $resource),
+                for $context in $context-collections[xmldb:collection-available(.)]
+                for $name in xmldb:get-child-resources($context)
+                return xmldb:last-modified($context, $name),
+                xmldb:last-modified(util:collection-name($compiled-mainwidget), util:document-name($compiled-mainwidget))
+            )
+            return
+            concat('"charter-', string-join(for $change in $changes return translate(string($change), ':-T.+Z', ''), '-'), '-', $xrx:lang, '-', translate(string(current-date()), ':-+Z', ''), '"')
+};
+
 declare function local:mode-mainwidget() {
 
     let $mainwidgetid := widget:mainwidgetid($xrx:mainwidget/xrx:id/text())
     let $compiled-mainwidget := collection($xrx:live-project-db-base-collection-path)/xhtml:html[@id=$mainwidgetid]
+    let $etag :=
+        if($xrx:mainwidget/xrx:id = 'tag:www.monasterium.net,2011:/mom/widget/charter' and xmldb:get-current-user() = 'guest' and not(session:exists())) then
+            local:charter-etag($compiled-mainwidget)
+        else ()
+    let $none-match := for $tag in tokenize(request:get-header('If-None-Match'), ',') return replace(normalize-space($tag), '^W/', '')
     let $xforms := 
         if($xrx:xformsflag) then 
             ()
         else
             request:set-attribute('betterform.filter.ignoreResponseBody', 'true')
-    let $xsl := 
-        <xsl:stylesheet xmlns:xsl="http://www.w3.org/1999/XSL/Transform"
-            xmlns:xf="http://www.w3.org/2002/xforms"
-            xmlns:xhtml="http://www.w3.org/1999/xhtml" 
-            version="1.0"
-            xmlns="http://www.w3.org/1999/xhtml">
-            <xsl:template match="//xf:submission/*[last()]">
-              <xsl:copy-of select="."/>
-              <xf:header>
-                <xf:name>userid</xf:name>
-                <xf:value>{ $xrx:user-id }</xf:value>
-              </xf:header>
-            </xsl:template>
-            <xsl:template match="//xf:submission[not(./*)]">
-              <xf:submission>
-                <xsl:copy-of select="@*"/>
-                <xf:header>
-                    <xf:name>userid</xf:name>
-                    <xf:value>{ $xrx:user-id }</xf:value>
-                </xf:header>
-              </xf:submission>
-            </xsl:template>
-            <xsl:template match="@*|*" priority="-2">
-                <xsl:copy>
-                    <xsl:apply-templates select="@*|node()" />
-                </xsl:copy>
-            </xsl:template>
-        </xsl:stylesheet>
     return
-    if(not($xrx:xformsflag)) then local:eval($compiled-mainwidget)
-    else local:eval(transform:transform($compiled-mainwidget, $xsl, ()))
+    if(exists($etag) and $etag = $none-match) then
+        response:set-status-code(304)
+    else
+    (
+        if(exists($etag)) then
+        (
+            response:set-header('ETag', $etag),
+            response:set-header('Cache-Control', 'no-cache'),
+            response:set-header('Vary', 'Accept-Language')
+        )
+        else (),
+        local:eval($compiled-mainwidget)
+    )
 };
 
 (: main function to process services :)
@@ -298,11 +359,12 @@ declare function local:mode-service() {
 
     let $serviceid := $xrx:service/xrx:id/text()
     let $compiled-service := collection($xrx:live-project-db-base-collection-path)/xrx:service[@id=$serviceid]
+    let $result := local:eval($compiled-service)/xrx:body/node()
     return
-    if($xrx:translateflag) then
-        i18n:translate-xml(local:eval($compiled-service)/xrx:body/node())
+    if($xrx:translateflag and exists($result)) then
+        i18n:translate-xml($result)
     else
-        local:eval($compiled-service)/xrx:body/node()
+        $result
 };
 
 declare function local:mode-resource() {
@@ -365,7 +427,17 @@ declare function local:mode-resource() {
 :)
 declare function local:main() {
 
-    let $timeout := util:declare-option('exist:timeout', conf:param("timeout-in-ms") )
+    (: Apache ends a request after 90 s, so a longer query only keeps eXist
+       busy for a visitor who is gone. Imports run on inside betterFORM
+       after that and would be left half done, so they keep a longer limit. :)
+    let $timeout := util:declare-option('exist:timeout',
+        if($xrx:mode = 'service' and $xrx:service/xrx:init/xrx:processor/xrx:longrunning = 'true') then conf:param('long-running-timeout-in-ms')
+        else conf:param('timeout-in-ms'))
+    (: Only widgets carry forms. betterFORM would otherwise process other XML responses and create a session. :)
+    let $no-forms :=
+        if($xrx:mode = ('atom', 'css', 'javascript', 'service', 'resource')) then
+            request:set-attribute('betterform.filter.ignoreResponseBody', 'true')
+        else ()
     let $mode := 
     (: mode atom :)
     if($xrx:mode = 'atom') then
@@ -433,8 +505,8 @@ declare function local:main() {
     else if($xrx:mode = 'resource') then
 
         local:mode-resource()
-            
-    else ()
+
+    else response:set-status-code(404)
     return $mode
 };
 
@@ -443,4 +515,38 @@ declare function local:main() {
     call the xrx mode we found in the
     project's URI resolver
 :)
-local:main()
+(: eXist's REST servlet, which runs this query, would answer an uncaught
+   error with its full message, and for an error inside util:eval that
+   message contains the whole compiled page or service. The log leaves
+   that source out, and the visitor gets a generic page. A query that ran
+   into its timeout is stopped before the catch can run, so the visitor
+   gets eXist's short message, and eXist logs the timeout itself. :)
+try {
+    local:main()
+}
+catch * {
+    let $description := string($err:description)
+    let $source := string(request:get-attribute('xrx.evaluated-source'))
+    (: contains() and substring-after() with the source as pattern throw an
+       ArrayIndexOutOfBoundsException in eXist 4.7 on some pages :)
+    let $marker := 'Error while evaluating expression: '
+    let $after := substring-after($description, $marker)
+    let $cause :=
+        if($source ne '' and substring($after, 1, string-length($source)) eq $source) then
+            concat(substring-before($description, $marker), $marker, '(source omitted)', substring($after, string-length($source) + 1))
+        else substring($description, 1, 2000)
+    let $log := util:log('error', concat('Request ', request:get-uri(), ' failed: ', $err:code, ' at ', $err:module, ':', $err:line-number, ': ', $cause,
+        ' | XQuery stack: ', string-join($exerr:xquery-stack-trace, ' < ')))
+    let $status := response:set-status-code(500)
+    (: CSS and resources may already have set a long cache lifetime :)
+    let $no-cache := response:set-header('Cache-Control', 'no-store')
+    let $serialize := util:declare-option('exist:serialize', 'method=html5 media-type=text/html')
+    return
+    <html xmlns="http://www.w3.org/1999/xhtml">
+        <head><title>Error - Monasterium.net</title></head>
+        <body>
+            <h1>Error</h1>
+            <p>The page could not be produced. Please try again later.</p>
+        </body>
+    </html>
+}

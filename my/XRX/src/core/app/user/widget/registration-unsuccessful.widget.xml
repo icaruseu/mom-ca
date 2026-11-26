@@ -1,9 +1,10 @@
-<xrx:service xmlns:i18n="http://www.monasterium.net/NS/i18n" xmlns:xrx="http://www.monasterium.net/NS/xrx">
-  <xrx:id>tag:www.monasterium.net,2011:/core/service/update-i18n-catalog</xrx:id>
+<xrx:widget xmlns:xrx="http://www.monasterium.net/NS/xrx"
+  xmlns="http://www.w3.org/1999/xhtml">
+  <xrx:id>tag:www.monasterium.net,2011:/core/widget/registration-unsuccessful</xrx:id>
   <xrx:title>
     <xrx:i18n>
-      <xrx:key></xrx:key>
-      <xrx:default></xrx:default>
+      <xrx:key>registration-successful</xrx:key>
+      <xrx:default>Registration successful</xrx:default>
     </xrx:i18n>
   </xrx:title>
   <xrx:subtitle></xrx:subtitle>
@@ -30,9 +31,24 @@ You should have received a copy of the GNU General Public License
 along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
   </xrx:licence>
   <xrx:init>
-    <xrx:processor>
-      <xrx:translateflag>false</xrx:translateflag>
-    </xrx:processor>
+   <xrx:processor>
+     <xrx:xformsflag>false</xrx:xformsflag>
+   </xrx:processor>
   </xrx:init>
-  <xrx:body>{ catalog:update() }</xrx:body>
-</xrx:service>
+  <xrx:view>
+    <div>
+      <div class="h2">
+        <xrx:i18n>
+          <xrx:key>registration-unsuccessful</xrx:key>
+          <xrx:default>Registration not confirmed</xrx:default>
+        </xrx:i18n>
+      </div>
+      <p>
+        <xrx:i18n>
+          <xrx:key>registration-unsuccessful-message</xrx:key>
+          <xrx:default>The confirmation link is invalid or has expired. Please register again.</xrx:default>
+        </xrx:i18n>
+      </p>
+    </div>
+  </xrx:view>
+</xrx:widget>

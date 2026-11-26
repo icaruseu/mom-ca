@@ -47,7 +47,7 @@ declare function bookmark:create-bookmark-note($note as xs:string, $atomid as xs
     </xrx:bookmark_note>
 };
 
-declare function bookmark:model($request-root as xs:string) as element() {
+declare function bookmark:model() as element() {
 
     <xf:model id="mbookmark">
     
@@ -59,33 +59,21 @@ declare function bookmark:model($request-root as xs:string) as element() {
         </xf:instance>
         
         <xf:submission id="sadd-bookmark" 
-            action="{ $request-root }service/add-bookmark" 
+            action="{ $xrx:localhost-request-base-url }service/add-bookmark" 
             method="post" 
             replace="none">
-            <xf:header>
-                <xf:name>userid</xf:name>
-                <xf:value>{ xmldb:get-current-user() }</xf:value>
-            </xf:header>
         </xf:submission>
         
         <xf:submission id="sremove-bookmark" 
-            action="{ $request-root }service/remove-bookmark" 
+            action="{ $xrx:localhost-request-base-url }service/remove-bookmark" 
             method="post" 
             replace="none">
-            <xf:header>
-                <xf:name>userid</xf:name>
-                <xf:value>{ xmldb:get-current-user() }</xf:value>
-            </xf:header>
         </xf:submission>
         
         <xf:submission id="ssave-note" 
-            action="{ $request-root }service/save-note" 
+            action="{ $xrx:localhost-request-base-url }service/save-note" 
             method="post" 
             replace="none">
-            <xf:header>
-                <xf:name>userid</xf:name>
-                <xf:value>{ xmldb:get-current-user() }</xf:value>
-            </xf:header>
         </xf:submission>
       
     </xf:model>

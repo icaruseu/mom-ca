@@ -36,7 +36,7 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
     </xrx:variable>
     <xrx:variable>
       <xrx:name>$code</xrx:name>
-      <xrx:expression>account:confirmation-code($requested-email)</xrx:expression>
+      <xrx:expression>account:register($data)</xrx:expression>
     </xrx:variable>
   </xrx:variables>
   <xrx:init>
@@ -46,18 +46,13 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
   </xrx:init>
   <xrx:body>
 		{
-		let $email-already-exists :=
-		  exists($user:db-base-collection/xrx:user[xrx:email=$requested-email])
+		let $email-already-exists := empty($code)
 		let $create-account :=
-		  if($email-already-exists) then
-		    cache:remove('userreset', $requested-email)
+		  if($email-already-exists) then ()
 			else
-			(
-			  account:create-user($data),
 			  <xrx:sendmail>
 			    <xrx:key>confirm-account-email</xrx:key>
 			  </xrx:sendmail>
-			)
 		return
 		if($email-already-exists) then
 		<xrx:response status="0">

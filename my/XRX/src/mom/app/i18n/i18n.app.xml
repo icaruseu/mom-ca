@@ -38,11 +38,6 @@ along with VdU/VRET. If not, see http://www.gnu.org/licenses.
 	<xrx:resolver>
 		<!-- services -->
 		<xrx:map>
-			<xrx:uripattern>/service/update-i18n-catalog$</xrx:uripattern>
-			<xrx:mode>service</xrx:mode>
-			<xrx:atomid>tag:www.monasterium.net,2011:/mom/service/update-i18n-catalog</xrx:atomid>
-		</xrx:map>
-		<xrx:map>
 			<xrx:uripattern>/service/get-translations$</xrx:uripattern>
 			<xrx:mode>service</xrx:mode>
 			<xrx:atomid>tag:www.monasterium.net,2011:/mom/service/get-translations</xrx:atomid>

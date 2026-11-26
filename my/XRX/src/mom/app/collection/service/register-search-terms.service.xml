@@ -54,18 +54,12 @@
             <xrx:expression>request:get-parameter('fondId','')</xrx:expression>
         </xrx:variable>
         <xrx:variable>
-            <xrx:name>$collection-base-path</xrx:name>
-            <xrx:expression>
-                if($collection_Type = "collection") then
-                    metadata:base-collection-path('charter','public')
-                else if($collection_Type = 'fond') then
-                    metadata:base-collection-path('charter',$fond_Id, 'public')
-                else metadata:base-collection-path('charter', 'private')
-            </xrx:expression>
-        </xrx:variable>
-        <xrx:variable>
             <xrx:name>$collection_path</xrx:name>
-            <xrx:expression>concat($collection-base-path, $collection_id)</xrx:expression>
+            <xrx:expression>
+                if($collection_Type = "collection") then metadata:base-collection-path('charter', $collection_id, 'public')
+                else if($collection_Type = 'fond') then metadata:base-collection-path('charter', ($fond_Id, $collection_id), 'public')
+                else metadata:base-collection-path('charter', $collection_id, 'private')
+            </xrx:expression>
         </xrx:variable>
         <xrx:variable>
             <xrx:name>$collection</xrx:name>
@@ -77,6 +71,11 @@
             <xrx:translateflag>false</xrx:translateflag>
         </xrx:processor>
     </xrx:init>
+    <xrx:auth>
+      <xrx:rules>
+        <xrx:rule><xrx:user/><xrx:anyone/></xrx:rule>
+      </xrx:rules>
+    </xrx:auth>
     <xrx:body>
         {
 

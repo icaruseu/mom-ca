@@ -35,6 +35,11 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
             <xrx:translateflag>false</xrx:translateflag>
         </xrx:processor>
     </xrx:init>
+    <xrx:auth>
+      <xrx:rules>
+        <xrx:rule><xrx:user/><xrx:anyone/></xrx:rule>
+      </xrx:rules>
+    </xrx:auth>
     <xrx:body>  
 	  {
     let $metadata :=
@@ -70,8 +75,7 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
            let $searched-tag-name := node-name($searched-tag)
            let $xpath-to-node     := util:node-xpath($searched-tag)
            (: index of searched tag :)
-           let $xpath-expression  := concat("$charter-file//", $searched-tag-name, "[@facs = '", $annotation:zone-id, "']/preceding-sibling::", $searched-tag-name)
-           let $index             := count(util:eval($xpath-expression))
+           let $index             := count($charter-file//*[node-name(.) = $searched-tag-name][@facs = $annotation:zone-id]/preceding-sibling::*[node-name(.) = $searched-tag-name])
            let $binding           := annotation:get-binding($xpath-to-node, $index)
            let $desc              := $charter-file//cei:zone[@id = $annotation:zone-id]/cei:desc/text()
            return                   

@@ -1,6 +1,6 @@
-<xrx:service xmlns:xrx="http://www.monasterium.net/NS/xrx">
-  <xrx:id>tag:www.monasterium.net,2011:/mom/service/update-i18n-catalog</xrx:id>
-  <xrx:inherits>tag:www.monasterium.net,2011:/core/service/update-i18n-catalog</xrx:inherits>
+<?xml version="1.0" encoding="UTF-8" standalone="no"?><xrx:widget xmlns:xrx="http://www.monasterium.net/NS/xrx" xmlns="http://www.w3.org/1999/xhtml">
+  <xrx:id>tag:www.monasterium.net,2011:/mom/widget/registration-unsuccessful</xrx:id>
+  <xrx:inherits>tag:www.monasterium.net,2011:/core/widget/registration-unsuccessful</xrx:inherits>
   <xrx:author>jochen.graf@uni-koeln.de</xrx:author>
   <xrx:licence>
 This is a component file of the VdU Software for a Virtual Research Environment for the handling of Medieval charters.
@@ -21,5 +21,8 @@ GNU General Public License for more details.
 
 You should have received a copy of the GNU General Public License
 along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
+
+We expect VdU/VRET to be distributed in the future with a license more lenient towards the inclusion of components into other systems, once it leaves the active development stage.
   </xrx:licence>
-</xrx:service>
+  <xrx:portal>tag:www.monasterium.net,2011:/mom/portal/default</xrx:portal>
+</xrx:widget>

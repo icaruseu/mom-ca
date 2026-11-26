@@ -26,6 +26,8 @@ module namespace annotation="http://www.monasterium.net/NS/annotation";
 
 import module namespace conf="http://www.monasterium.net/NS/conf"
     at "../conf/conf.xqm";
+import module namespace crop="http://www.monasterium.net/NS/crop"
+    at "../crop/crop.xqm";
 
 import module "http://exist-db.org/xquery/util";
 
@@ -151,9 +153,9 @@ let $height               := substring-before(substring-after($metadata, 'height
 let $pathToBinaryResource := replace(substring-before(substring-after($metadata, 'imgUrl='), '?!;'), " ", "%20")
 
 (: get image file :)
-let $img := httpclient:get(xs:anyURI($pathToBinaryResource), true(), <headers><header name="User-Agent" value="User-Agent: Mozilla/4.0"/></headers>)
+let $img := crop:fetch-image($pathToBinaryResource)
 (: crop image :)
-let $cropped-image := image:crop($img/*[2]/text(), (xs:integer($x), xs:integer($y), xs:integer($height), xs:integer($width)), 'image/jpeg')
+let $cropped-image := image:crop($img, (xs:integer($x), xs:integer($y), xs:integer($height), xs:integer($width)), 'image/jpeg')
 (: create file of cropped image :)
 let $cropped-image-file :=
   <atom:entry xmlns:atom="http://www.w3.org/2005/Atom">

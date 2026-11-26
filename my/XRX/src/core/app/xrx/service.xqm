@@ -26,6 +26,9 @@ module namespace service="http://www.monasterium.net/NS/service";
 
 declare namespace xrx="http://www.monasterium.net/NS/xrx";
 
+import module namespace auth="http://www.monasterium.net/NS/auth"
+    at "../auth/auth.xqm";
+
 declare function service:variable-expression($variables as element(xrx:variables)*) {
 
     let $variable-string := 
@@ -43,15 +46,6 @@ declare function service:key($atomid as xs:string) {
     tokenize($atomid, '/')[last()]
 };
 
-declare function service:auth($service as element()*) {
-
-    if(not($service)) then
-        response:set-status-code(404)
-    
-    else
-        $service/xrx:body
-};
-
 declare function service:compile($service) {
 
     let $serviceid := $service/xrx:id/text()
@@ -59,21 +53,47 @@ declare function service:compile($service) {
     service:preprocess($service, $serviceid)
 };
 
-(: basic wrapper construction for services :)
+(: the variables a service's rule refers to, directly or through other variables, in declaration order :)
+declare function service:rule-variables($service as element(xrx:service)) as element(xrx:variable)* {
+
+    let $variables := $service/xrx:variables/xrx:variable
+    let $names := service:referenced-variables($variables, string-join($service/xrx:auth//text(), ' '), ())
+    return
+    $variables[xrx:name = $names]
+};
+
+declare function service:referenced-variables($variables as element(xrx:variable)*, $text as xs:string, $found as xs:string*) as xs:string* {
+
+    let $new :=
+        for $name in $variables/xrx:name/string()
+        where not($name = $found) and matches($text, concat('\$', substring-after($name, '$'), '(\C|$)'))
+        return $name
+    return
+    if(empty($new)) then $found
+    else service:referenced-variables($variables, string-join(($text, $variables[xrx:name = $new]/xrx:expression//text()), ' '), ($found, $new))
+};
+
+(: 
+    basic wrapper construction for services. The rule runs before the
+    service's variables, which may already write, so only the variables the
+    rule refers to are computed before it.
+:)
 declare function service:preprocess($service as element(xrx:service), $serviceid) as element() {
 
+    let $rule := if($service/xrx:auth) then auth:preprocess($service/xrx:auth) else 'false()'
+    return
     element { 'xrx:service' } {
         
         attribute id { $serviceid },
-        '{ let $x___ := "" ',
-        (: are there local variables defined? :)
+        '{ ',
+        service:variable-expression(<xrx:variables>{ service:rule-variables($service) }</xrx:variables>),
+        ' return if(', $rule, ') then (',
         service:variable-expression($service/xrx:variables),
-        
         ' return ',
-        
         service:parse($service/xrx:body),
-        
-        '}'
+        ') else (response:set-status-code(403), ',
+        <xrx:body/>,
+        ') }'
     }
     
 };

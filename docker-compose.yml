@@ -19,7 +19,7 @@ services:
         MAIL_USER: ${MAIL_USER}
         MAX_MEMORY: ${MAX_MEMORY:-2048}
         PASSWORD: ${PASSWORD}
-        SERVER_NAME: ${SERVER_NAME:-localhost}
+        PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8181}
         SMTP_URL: ${SMTP_URL}
         USE_SSL: ${USE_SSL:-false}
     environment:

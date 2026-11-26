@@ -27,6 +27,7 @@ import org.apache.logging.log4j.Logger;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.io.StringWriter;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
@@ -203,11 +204,19 @@ public class DeadlockDetection {
     }
 
     public static Map<String, LockInfo> getWaitingThreads() {
+        // Locks call into this class while holding their own monitor, and getLockInfo() takes that
+        // monitor, so the maps are copied under the class lock and the locks are read outside it.
+        final List<WaitingThread> resourceWaiters;
+        final Map<Thread, Lock> collectionWaiters;
+        synchronized (DeadlockDetection.class) {
+            resourceWaiters = new ArrayList<>(waitForResource.values());
+            collectionWaiters = new HashMap<>(waitForCollection);
+        }
         final Map<String, LockInfo> table = new HashMap<>();
-        for (final WaitingThread waitingThread : waitForResource.values()) {
+        for (final WaitingThread waitingThread : resourceWaiters) {
             table.put(waitingThread.getThread().getName(), waitingThread.getLock().getLockInfo());
         }
-        for (final Map.Entry<Thread, Lock> entry : waitForCollection.entrySet()) {
+        for (final Map.Entry<Thread, Lock> entry : collectionWaiters.entrySet()) {
             table.put(entry.getKey().getName(), entry.getValue().getLockInfo());
         }
         return table;

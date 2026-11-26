@@ -104,6 +104,8 @@ public class GETFunction extends BaseHTTPClientFunction
 
         //setup GET request
         GetMethod get            = new GetMethod( url );
+        // A URL that passed the caller's checks could redirect to an internal address.
+        get.setFollowRedirects( false );
 
         //setup GET Request Headers
         if( !args[2].isEmpty() ) {

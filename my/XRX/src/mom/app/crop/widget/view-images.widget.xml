@@ -377,8 +377,8 @@
       <xrx:resource>tag:www.monasterium.net,2011:/mom/resource/js/view-images-functions</xrx:resource>
     </xrx:jss>
     <xrx:model>
-    { bookmark:model(conf:param('request-root')) }
-    { publication:model(conf:param('request-root')) }
+    { bookmark:model() }
+    { publication:model() }
   </xrx:model>
     <xrx:view>
         <div data-demoid="44355f45-c6d7-4ca7-b646-9f030b98a922" id="basic">

@@ -262,35 +262,21 @@ public class SendEmailFunction extends BasicFunction
      */
     private boolean sendBySendmail(Mail mail)
     {
+        if (hasLineBreakInAddresses(mail)) {
+            return false;
+        }
+
         PrintWriter out = null;
 
         try
         {
-            //Create a list of all Recipients, should include to, cc and bcc recipient
-            List<String> allrecipients = new ArrayList<>();
-
-            allrecipients.addAll(mail.getTo());
-            allrecipients.addAll(mail.getCC());
-            allrecipients.addAll(mail.getBCC());
-
-            //Get a string of all recipients email addresses
-            final StringBuilder recipients = new StringBuilder();
-
-            for (String recipient : allrecipients) {
-                recipients.append(" ");
-
-                //Check format of to address does it include a name as well as the email address?
-                if (recipient.contains("<")) {
-                    //yes, just add the email address
-                    recipients.append(recipient.substring(recipient.indexOf("<") + 1, recipient.indexOf(">")));
-                } else {
-                    //add the email address
-                    recipients.append(recipient);
-                }
-            }
-
-            //Create a sendmail Process
-            Process p = Runtime.getRuntime().exec("/usr/sbin/sendmail" + recipients.toString());
+            //Create a sendmail Process with one argument per address, because sendmail replacements differ in whether they split an address list;
+            //"--" ends the options, so no address is read as one
+            final List<String> command = new ArrayList<>();
+            command.add("/usr/sbin/sendmail");
+            command.add("--");
+            command.addAll(envelopeAddresses(mail));
+            Process p = Runtime.getRuntime().exec(command.toArray(new String[0]));
 
             //Get a Buffered Print Writer to the Processes stdOut
             out = new PrintWriter(new OutputStreamWriter(p.getOutputStream(),charset));
@@ -411,6 +397,10 @@ public class SendEmailFunction extends BasicFunction
 
     private boolean writeSMTPMessage(Mail mail, PrintWriter smtpOut, BufferedReader smtpIn)
     {
+        if (hasLineBreakInAddresses(mail)) {
+            return false;
+        }
+
         try
         {
             String smtpResult = "";
@@ -443,20 +433,9 @@ public class SendEmailFunction extends BasicFunction
             }
 
             //RCPT TO should be issued for each to, cc and bcc recipient
-            List<String> allrecipients = new ArrayList<>();
-            allrecipients.addAll(mail.getTo());
-            allrecipients.addAll(mail.getCC());
-            allrecipients.addAll(mail.getBCC());
-
-            for (String recipient : allrecipients) {
+            for (String recipient : envelopeAddresses(mail)) {
                 //Send "RCPT TO:"
-                //Check format of to address does it include a name as well as the email address?
-                if (recipient.contains("<")) {
-                    //yes, just send the email address
-                    smtpOut.println("RCPT TO:<" + recipient.substring(recipient.indexOf("<") + 1, recipient.indexOf(">")) + ">");
-                } else {
-                    smtpOut.println("RCPT TO:<" + recipient + ">");
-                }
+                smtpOut.println("RCPT TO:<" + recipient + ">");
                 smtpOut.flush();
                 //Get "RCPT TO:" response
                 smtpResult = smtpIn.readLine();
@@ -500,6 +479,57 @@ public class SendEmailFunction extends BasicFunction
     }
 	
     /**
+     * The bare addresses of all recipients, one per address, also where a to, cc or bcc field holds a list
+     *
+     * @param mail representation of the email to send
+     * @return the addresses for the envelope
+     */
+    private static boolean hasLineBreakInAddresses(final Mail mail)
+    {
+        final List<String> fields = new ArrayList<>();
+        fields.add(mail.getFrom());
+        fields.add(mail.getReplyTo());
+        fields.addAll(mail.getTo());
+        fields.addAll(mail.getCC());
+        fields.addAll(mail.getBCC());
+        for (final String field : fields) {
+            if (field != null && (field.indexOf('\r') >= 0 || field.indexOf('\n') >= 0)) {
+                LOG.error("Refusing to send a mail with a line break in an address, which would add header lines");
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static List<String> envelopeAddresses(final Mail mail)
+    {
+        final List<String> fields = new ArrayList<>();
+        fields.addAll(mail.getTo());
+        fields.addAll(mail.getCC());
+        fields.addAll(mail.getBCC());
+
+        final List<String> addresses = new ArrayList<>();
+        for (final String field : fields) {
+            try {
+                for (final InternetAddress address : InternetAddress.parseHeader(field, false)) {
+                    final String bare = address.getAddress();
+                    if (bare == null || bare.isEmpty()) {
+                        continue;
+                    }
+                    if (bare.startsWith("-")) {
+                        LOG.warn("Skipping a recipient address that starts with '-': " + bare);
+                        continue;
+                    }
+                    addresses.add(bare);
+                }
+            } catch (final AddressException e) {
+                LOG.warn("Invalid recipient address list: " + field, e);
+            }
+        }
+        return addresses;
+    }
+
+    /**
      * Writes an email payload (Headers + Body) from a mail object
      *
      * @param out		A PrintWriter to receive the email
@@ -527,11 +557,6 @@ public class SendEmailFunction extends BasicFunction
         for(int x = 0; x < aMail.countCC(); x++)
         {
             out.println("CC: " + encode64Address(aMail.getCC(x)));
-        }
-        
-        for(int x = 0; x < aMail.countBCC(); x++)
-        {
-            out.println("BCC: " + encode64Address(aMail.getBCC(x)));
         }
         
         out.println("Date: " + getDateRFC822());
