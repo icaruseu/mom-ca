@@ -25,6 +25,7 @@ import org.apache.xmlrpc.common.TypeFactoryImpl;
 import org.apache.xmlrpc.common.XmlRpcController;
 import org.apache.xmlrpc.common.XmlRpcStreamConfig;
 import org.apache.xmlrpc.parser.TypeParser;
+import org.apache.xmlrpc.serializer.SerializableSerializer;
 import org.apache.xmlrpc.serializer.TypeSerializer;
 import org.xml.sax.SAXException;
 
@@ -43,6 +44,10 @@ public class ExistRpcTypeFactory extends TypeFactoryImpl {
     public TypeParser getParser(final XmlRpcStreamConfig config, final NamespaceContextImpl context, final String uri, final String localName) {
         if (TupleSerializer.TUPLE_TAG.equals(localName)) {
             return new TupleParser(config, context, this);
+        } else if (SerializableSerializer.SERIALIZABLE_TAG.equals(localName)) {
+            // Requests are parsed before authentication, and Java deserialization of request data
+            // runs gadget chains from the classpath. Without a parser, the request is refused.
+            return null;
         } else {
             return super.getParser(config, context, uri, localName);
         }

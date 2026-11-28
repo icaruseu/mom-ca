@@ -729,6 +729,7 @@ ul.namelist {{
             $("#copy-to-user").click(function(){{
               $.ajax({{
                 url: "/mom/service/my-collection-copy-skos?vocab=" + pageName,
+                dataType: "text",
                 success: function(response) {{				
              			if(response.includes('success')){{
                			$('#msg-suc').css({{opacity: 0, display: "block"}}).animate({{opacity: 1}}, 'slow');

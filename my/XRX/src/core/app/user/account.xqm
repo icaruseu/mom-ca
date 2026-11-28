@@ -81,6 +81,27 @@ declare variable $account:admin-pass := conf:param('dba-password');
     ##################
 :)
 
+(: the profile fields their owner edits. Everything else, such as the saved charters and bookmarks, belongs to the application. :)
+declare variable $account:editable-fields := ('firstname', 'name', 'moderator', 'street', 'zip', 'town', 'phone', 'institution', 'info');
+
+(: a new profile from a registration form: the address and the editable fields, empty password fields and empty lists :)
+declare function account:new-profile($user-xml) as element(xrx:user) {
+    let $user := $user-xml/descendant-or-self::xrx:user[1]
+    return
+    <xrx:user>
+        <xrx:username/>
+        <xrx:password/>
+        {
+        for $field in ('firstname', 'name', 'email', 'moderator', 'street', 'zip', 'town', 'phone', 'institution', 'info')
+        return element { QName('http://www.monasterium.net/NS/xrx', concat('xrx:', $field)) } { string($user/xrx:*[local-name() = $field][1]) }
+        }
+        <xrx:storage>
+            <xrx:saved_list/>
+            <xrx:bookmark_list/>
+        </xrx:storage>
+    </xrx:user>
+};
+
 (: a copy of a user document without the password fields :)
 declare function account:remove-password($node) {
     typeswitch($node)
@@ -110,11 +131,9 @@ declare function account:is-active($email as xs:string) as xs:boolean {
     and system:as-user($account:admin-user, $account:admin-pass, xmldb:exists-user($email) and sm:is-account-enabled($email))
 };
 
-declare function account:email-from-code($code as xs:string) as xs:string {
-    let $email-binary := substring-before($code, ',')
-    let $email := util:binary-to-string(xs:base64Binary($email-binary))
-    return
-    $email
+(: the address in a code, or '' for a code that isn't base64 before its comma :)
+declare function account:email-from-code($code as xs:string?) as xs:string {
+    try { util:binary-to-string(xs:base64Binary(substring-before($code, ','))) } catch * { '' }
 };
 
 (: a code for a link: the email address in base64 and a random token :)
@@ -132,19 +151,36 @@ declare function account:is-website-account($email as xs:string) as xs:boolean {
     exists($groups) and (every $group in $groups satisfies $group = $account:user-groups)
 };
 
+declare variable $account:registration-validity := xs:dayTimeDuration('P1D');
+
+(: a new registration for the same address replaces this one only after this time, which limits
+   the confirmation mails sent to an address :)
+declare variable $account:registration-wait := xs:dayTimeDuration('PT15M');
+
+declare function account:is-recently-registered($email as xs:string) as xs:boolean {
+    system:as-user($account:admin-user, $account:admin-pass,
+        let $registration := doc(concat($account:registration-collection, '/', xmldb:encode($email), '.xml'))/xrx:registration
+        return exists($registration)
+            and current-dateTime() lt xs:dateTime($registration/@expires) - $account:registration-validity + $account:registration-wait
+    )
+};
+
 (:
     Registers a user. The database account is created, or reset for an
-    address whose profile was removed or never confirmed, and stays disabled
-    until the code from the email confirms it, so the password is stored
-    nowhere else. Returns the code, or nothing for an active user or a name
-    that belongs to a database account the website didn't create.
+    address whose profile was removed or whose registration is unconfirmed,
+    and stays disabled until the code from the email confirms it, so the
+    password is stored nowhere else. Returns the code, or nothing for an
+    active user, a registration younger than the waiting time, an address with a slash
+    (it names the profile document) or a name that belongs to a database
+    account the website didn't create.
 :)
 declare function account:register($user-xml) as xs:string? {
     let $email := string($user-xml//xrx:email[1])
     let $password := string($user-xml//xrx:password[1])
     return
-    if ($email = '' or $password = '' or count($user-xml//xrx:email) ne 1 or not(contains($email, '@')) or account:is-active($email)
-        or (account:exists-user($email) and not(account:is-website-account($email)))) then ()
+    if ($email = '' or $password = '' or count($user-xml//xrx:email) ne 1 or not(contains($email, '@')) or contains($email, '/') or account:is-active($email)
+        or (account:exists-user($email) and not(account:is-website-account($email)))
+        or account:is-recently-registered($email)) then ()
     else
         let $code := account:new-code($email)
         let $registered := system:as-user($account:admin-user, $account:admin-pass, (
@@ -157,9 +193,9 @@ declare function account:register($user-xml) as xs:string? {
                 sm:chmod(xs:anyURI($account:registration-collection), 'rwx------')
             ),
             xmldb:store($account:registration-collection, concat(xmldb:encode($email), '.xml'),
-                <xrx:registration email="{ $email }" code="{ substring-after($code, ',') }" expires="{ current-dateTime() + xs:dayTimeDuration('P1D') }"/>),
+                <xrx:registration email="{ $email }" code="{ substring-after($code, ',') }" expires="{ current-dateTime() + $account:registration-validity }"/>),
             sm:chmod(xs:anyURI(concat($account:registration-collection, '/', xmldb:encode($email), '.xml')), 'rw-------'),
-            atom:POST(conf:param('xrx-user-atom-base-uri'), concat(xmldb:encode($email), '.xml'), account:remove-password($user-xml))
+            atom:POST(conf:param('xrx-user-atom-base-uri'), concat(xmldb:encode($email), '.xml'), account:new-profile($user-xml))
         ))
         return $code
 };
@@ -229,7 +265,7 @@ declare function account:reset-password($code) {
                 system:as-user(
                     $account:admin-user,
                     $account:admin-pass,
-                    xmldb:change-user($email, $entry?password, $account:user-groups, '')
+                    sm:passwd($email, $entry?password)
                 )
             let $remove-cache := cache:remove('passwordreset', $email)
             return
@@ -247,15 +283,30 @@ declare function account:new-password($code as xs:string) as xs:string? {
     account:reset-entry($code)?password
 };
 
-(: function updates the profile of the user handed over :)
+(: updates the editable fields of a user's stored profile from the posted one :)
 declare function account:change-user-data($email as xs:string, $data) {
-    if ($email = 'guest' or count($data//xrx:email) ne 1 or not($data//xrx:email = $email)) then ()
+    let $stored := (collection(conf:param('xrx-user-db-base-uri'))/xrx:user[xrx:email = $email])[1]
+    let $posted := $data/descendant-or-self::xrx:user[1]
+    return
+    if ($email = 'guest' or empty($stored) or count($data//xrx:email) ne 1 or not($data//xrx:email = $email)) then ()
     else
-    system:as-user(
-        $account:admin-user,
-        $account:admin-pass,
-        atom:POST(conf:param('xrx-user-atom-base-uri'), concat(xmldb:encode($email), '.xml'), account:remove-password($data))
-    )
+        let $updated :=
+            element { node-name($stored) } {
+                $stored/@*,
+                for $field in $stored/*
+                return
+                    if ($field/self::xrx:* and local-name($field) = $account:editable-fields and exists($posted/*[node-name(.) = node-name($field)])) then element { node-name($field) } { string(($posted/*[node-name(.) = node-name($field)])[1]) }
+                    else $field,
+                for $new in $posted/xrx:*[local-name() = $account:editable-fields][not(local-name() = $stored/*/local-name())]
+                where not(node-name($new) = $new/preceding-sibling::*/node-name(.))
+                return element { node-name($new) } { string($new) }
+            }
+        return
+        system:as-user(
+            $account:admin-user,
+            $account:admin-pass,
+            atom:POST(conf:param('xrx-user-atom-base-uri'), concat(xmldb:encode($email), '.xml'), account:remove-password($updated))
+        )
 };
 
 (: function changes the password of a user :)
@@ -268,7 +319,7 @@ declare function account:change-password($email, $data) {
             system:as-user(
                 $account:admin-user,
                 $account:admin-pass,
-                xmldb:change-user($email, $newpassword, $account:user-groups, '')
+                sm:passwd($email, $newpassword)
             )
         else()
     return

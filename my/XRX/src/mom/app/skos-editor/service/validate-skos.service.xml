@@ -35,7 +35,7 @@
         </xrx:variable>
         <xrx:variable>
             <xrx:name>$skosfile</xrx:name>
-            <xrx:expression>doc(concat(metadata:base-collection-path('controlledVocabulary', 'private'), $vocab-name, '.xml'))</xrx:expression>
+            <xrx:expression>skos-edit:private-vocabulary($vocab-name)</xrx:expression>
         </xrx:variable>
         <xrx:variable>
             <xrx:name>$skoscontent</xrx:name>
@@ -43,7 +43,7 @@
         </xrx:variable>
         <xrx:variable>
             <xrx:name>$data-as-xml</xrx:name>
-            <xrx:expression>skos-edit:is-wellformed($skoscontent)</xrx:expression>
+            <xrx:expression>if(exists($skoscontent)) then skos-edit:is-wellformed($skoscontent) else <error>No private copy of the vocabulary</error></xrx:expression>
         </xrx:variable>
         <xrx:variable>
             <xrx:name>$is-wellformed</xrx:name>

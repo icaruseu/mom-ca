@@ -27,6 +27,7 @@ import org.apache.xmlrpc.XmlRpcHandler;
 import org.apache.xmlrpc.server.AbstractReflectiveHandlerMapping;
 import org.apache.xmlrpc.server.RequestProcessorFactoryFactory;
 import org.apache.xmlrpc.server.XmlRpcHandlerMapping;
+import org.apache.xmlrpc.util.SAXParsers;
 import org.apache.xmlrpc.webserver.XmlRpcServlet;
 import org.apache.xmlrpc.webserver.XmlRpcServletServer;
 import org.exist.EXistException;
@@ -36,6 +37,9 @@ import org.exist.storage.BrokerPool;
 import org.exist.util.Configuration;
 
 import javax.servlet.ServletConfig;
+import javax.xml.parsers.ParserConfigurationException;
+import javax.xml.parsers.SAXParserFactory;
+import org.xml.sax.SAXException;
 import javax.servlet.ServletContext;
 import javax.servlet.ServletException;
 import javax.servlet.http.HttpServletRequest;
@@ -73,6 +77,18 @@ public class RpcServlet extends XmlRpcServlet {
         if (charset != null) {
             this.charset = Charset.forName(charset);
         }
+
+        // Requests are parsed before authentication, so a DOCTYPE would let anyone fetch external
+        // DTDs and expand entities without limit. XML-RPC requests never need one.
+        final SAXParserFactory parserFactory = SAXParserFactory.newInstance();
+        parserFactory.setNamespaceAware(true);
+        parserFactory.setValidating(false);
+        try {
+            parserFactory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+        } catch (final ParserConfigurationException | SAXException e) {
+            throw new ServletException("The XML parser can't refuse DOCTYPE declarations", e);
+        }
+        SAXParsers.setSAXParserFactory(parserFactory);
 
         super.init(new FilteredServletConfig(pConfig, paramName -> (!"useDefaultUser".equals(paramName)) && (!"charset".equals(paramName))));
     }

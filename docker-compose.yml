@@ -1,5 +1,3 @@
-version: "3"
-
 services:
   momca:
     image: momca
@@ -19,7 +17,10 @@ services:
         MAIL_USER: ${MAIL_USER}
         MAX_MEMORY: ${MAX_MEMORY:-2048}
         PASSWORD: ${PASSWORD}
-        PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8181}
+        PUBLIC_URL: ${PUBLIC_URL}
+        SMTP_AUTH: ${SMTP_AUTH:-on}
+        SMTP_PORT: ${SMTP_PORT:-587}
+        SMTP_TLS: ${SMTP_TLS:-on}
         SMTP_URL: ${SMTP_URL}
         USE_SSL: ${USE_SSL:-false}
     environment:

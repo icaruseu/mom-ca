@@ -3,8 +3,8 @@
   <xrx:id>tag:www.monasterium.net,2011:/core/widget/registration-unsuccessful</xrx:id>
   <xrx:title>
     <xrx:i18n>
-      <xrx:key>registration-successful</xrx:key>
-      <xrx:default>Registration successful</xrx:default>
+      <xrx:key>registration-unsuccessful</xrx:key>
+      <xrx:default>Registration not confirmed</xrx:default>
     </xrx:i18n>
   </xrx:title>
   <xrx:subtitle></xrx:subtitle>
@@ -38,17 +38,46 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
   <xrx:view>
     <div>
       <div class="h2">
-        <xrx:i18n>
-          <xrx:key>registration-unsuccessful</xrx:key>
-          <xrx:default>Registration not confirmed</xrx:default>
-        </xrx:i18n>
+        {
+        if(request:get-parameter('used', '') = 'true') then
+        <span>
+          <xrx:i18n>
+            <xrx:key>registration-already-confirmed</xrx:key>
+            <xrx:default>Registration already confirmed</xrx:default>
+          </xrx:i18n>
+        </span>
+        else
+        <span>
+          <xrx:i18n>
+            <xrx:key>registration-unsuccessful</xrx:key>
+            <xrx:default>Registration not confirmed</xrx:default>
+          </xrx:i18n>
+        </span>
+        }
       </div>
+      {
+      if(request:get-parameter('used', '') = 'true') then
+      <p>
+        <xrx:i18n>
+          <xrx:key>registration-link-used-message</xrx:key>
+          <xrx:default>This confirmation link has already been used. Your account is active, you can log in now.</xrx:default>
+        </xrx:i18n>
+        <br/>
+        <a href="{ conf:param('request-root') }login2">
+          <xrx:i18n>
+            <xrx:key>login</xrx:key>
+            <xrx:default>Login</xrx:default>
+          </xrx:i18n>
+        </a>
+      </p>
+      else
       <p>
         <xrx:i18n>
           <xrx:key>registration-unsuccessful-message</xrx:key>
           <xrx:default>The confirmation link is invalid or has expired. Please register again.</xrx:default>
         </xrx:i18n>
       </p>
+      }
     </div>
   </xrx:view>
 </xrx:widget>

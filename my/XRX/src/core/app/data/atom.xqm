@@ -129,7 +129,12 @@ declare function atom:entry-to-create($element) {
 :)
 declare function atom:GET() {
     let $path := xmldb:decode(concat($atom:db-base-uri, $atom:feed))
-    let $entry := if(contains($path, '..')) then () else doc(concat('xmldb:exist://', xmldb:encode($path)))
+    let $user-home := conf:param('xrx-user-db-base-uri')
+    (: entries in a user's home, such as private collections, only for that user :)
+    let $owner := if(starts-with($path, $user-home)) then xmldb:decode(tokenize(substring-after($path, $user-home), '/')[1]) else ()
+    let $entry :=
+        if(tokenize($path, '/') = ('.', '..') or (exists($owner) and $owner != xmldb:get-current-user())) then ()
+        else doc(concat('xmldb:exist://', xmldb:encode($path)))
     return
     if($entry/atom:entry/app:control/app:draft/text() = 'no') then
         let $changed := xmldb:last-modified(util:collection-name($entry), util:document-name($entry))
@@ -296,7 +301,7 @@ declare function atom:CONTRIBUTE($data) {
     atom:CONTRIBUTE($atom:collection, $atom:resource, $data)
 };
 
-declare function atom:CONTRIBUTE($feed as xs:string, $entry-name as xs:string, $data as element(atom:entry)) {
+declare function atom:CONTRIBUTE($feed as xs:string, $entry-name as xs:string, $data as node()) {
 
     let $base-collection := atom:base-collection($feed, $entry-name)
     return

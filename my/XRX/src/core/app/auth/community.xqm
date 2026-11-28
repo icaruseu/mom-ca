@@ -38,8 +38,6 @@ module namespace community="http://www.monasterium.net/NS/community";
 
 declare namespace xrx="http://www.monasterium.net/NS/xrx";
 
-import module namespace user="http://www.monasterium.net/NS/user"
-    at "../user/user.xqm";
 import module namespace atom="http://www.w3.org/2005/Atom"
     at "../data/atom.xqm";
 import module namespace member="http://www.monasterium.net/NS/member"
@@ -123,7 +121,7 @@ declare function community:remove($userid as xs:string, $communityid as xs:strin
 (: check if the user already has rights for the community :)
 declare function community:exists($userid as xs:string, $communityid as xs:string) as xs:boolean {
     
-    exists(user:home-collection($userid)//xrx:community[.=$communityid])
+    exists(member:documents($userid, $community:object-type)/xrx:communities/xrx:community[.=$communityid])
 };
 (: update the user specific document :)
 declare function community:update($userid as xs:string, $document as element(xrx:communities)) {
@@ -131,18 +129,19 @@ declare function community:update($userid as xs:string, $document as element(xrx
     member:update($userid, $document, community:entry-name($userid))
 };
 (: get the user specific document :)
-declare function community:document($userid as xs:string) as node() {
+declare function community:document($userid as xs:string) as document-node() {
 
-    let $existing-document := root(user:home-collection($userid)/xrx:communities)
+    let $documents := member:documents($userid, $community:object-type)
     return
-    if(exists($existing-document)) then 
-        $existing-document
-    else
-        root(
-            <xrx:communities xmlns="http://www.monasterium.net/NS/xrx">
-                <xrx:community/>
-            </xrx:communities>
-        )
+    document {
+        <xrx:communities xmlns="http://www.monasterium.net/NS/xrx">
+            {
+                let $communities := distinct-values($documents/xrx:communities/xrx:community[normalize-space(.) != ''])
+                return
+                if (exists($communities)) then for $community in $communities return <xrx:community>{ $community }</xrx:community> else <xrx:community/>
+            }
+        </xrx:communities>
+    }
 };
 (: always use this function to create the resource name :)
 declare function community:entry-name($userid) as xs:string {

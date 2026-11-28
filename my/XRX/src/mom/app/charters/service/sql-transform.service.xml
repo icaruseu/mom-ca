@@ -96,23 +96,11 @@ along with VdU/VRET. If not, see http://www.gnu.org/licenses.
     </xrx:variable>
     <xrx:variable>
       <xrx:name>$filesystem-uri</xrx:name>
-      <xrx:expression>if($uploadtype = 'local') then concat(system:get-exist-home(), '/webapp', $fileuri) else concat($xrx:binary-data-home, metadata:base-collection-path('charter', $uri-tokens, 'import.util'), $chimport:SQL, '.jar')</xrx:expression>
-    </xrx:variable>
-    <xrx:variable>
-      <xrx:name>$log</xrx:name>
-      <xrx:expression>util:log('error', $filesystem-uri)</xrx:expression>
+      <xrx:expression>if($uploadtype = 'local') then string-join(for $path in chimport:upload-path($fileuri) return concat(system:get-exist-home(), '/webapp', $path), '') else concat($xrx:binary-data-home, metadata:base-collection-path('charter', $uri-tokens, 'import.util'), $chimport:SQL, '.jar')</xrx:expression>
     </xrx:variable>
     <xrx:variable>
       <xrx:name>$driveruri</xrx:name>
       <xrx:expression>concat('jar:file:', $filesystem-uri, '!/')</xrx:expression>
-    </xrx:variable>
-    <xrx:variable>
-      <xrx:name>$driver-file</xrx:name>
-      <xrx:expression>system:as-user('admin', conf:param('dba-password'), file:read-binary($filesystem-uri))</xrx:expression>
-    </xrx:variable>
-    <xrx:variable>
-      <xrx:name>$driver-entryname</xrx:name>
-      <xrx:expression>concat($chimport:SQL, '.jar')</xrx:expression>
     </xrx:variable>
     <!-- import util -->
     <xrx:variable>
@@ -142,7 +130,7 @@ along with VdU/VRET. If not, see http://www.gnu.org/licenses.
     </xrx:variable>
     <xrx:variable>
       <xrx:name>$sql-connection</xrx:name>
-      <xrx:expression>sql:get-connection($driverclass, $connectionURL, $driveruri, $dbusername, $dbpassword)</xrx:expression>
+      <xrx:expression>if($filesystem-uri != '') then sql:get-connection($driverclass, $connectionURL, $driveruri, $dbusername, $dbpassword) else ()</xrx:expression>
     </xrx:variable>
     <xrx:variable>
       <xrx:name>$sql</xrx:name>
@@ -150,11 +138,11 @@ along with VdU/VRET. If not, see http://www.gnu.org/licenses.
     </xrx:variable>
     <xrx:variable>
       <xrx:name>$execute</xrx:name>
-      <xrx:expression>sql:execute($sql-connection, $sql, true())</xrx:expression>
+      <xrx:expression>for $connection in $sql-connection return sql:execute($connection, $sql, true())</xrx:expression>
     </xrx:variable>
     <xrx:variable>
       <xrx:name>$execute-success</xrx:name>
-      <xrx:expression>if($execute/self::sql:exception) then false() else true()</xrx:expression>
+      <xrx:expression>exists($execute) and empty($execute/self::sql:exception)</xrx:expression>
     </xrx:variable>
     <xrx:variable>
       <xrx:name>$result</xrx:name>
@@ -184,7 +172,7 @@ along with VdU/VRET. If not, see http://www.gnu.org/licenses.
     </xrx:variable>
     <xrx:variable>
       <xrx:name>$validation-report</xrx:name>
-      <xrx:expression>data:validate($data-transformed, $schema)</xrx:expression>
+      <xrx:expression>chimport:validate-transformed($data-transformed, $schema)</xrx:expression>
     </xrx:variable>
     <xrx:variable>
       <xrx:name>$is-valid</xrx:name>
@@ -207,6 +195,17 @@ along with VdU/VRET. If not, see http://www.gnu.org/licenses.
   </xrx:auth>
   <xrx:body>
     {
+    if($uploadtype = 'local' and $filesystem-uri = '') then
+    <xrx:response status="-1">
+      <xrx:message>
+        <xrx:i18n>
+          <xrx:key>file-not-found</xrx:key>
+          <xrx:default>File not found.</xrx:default>
+        </xrx:i18n>
+      </xrx:message>
+      <xrx:icon>{ conf:param('request-root') }dialog-warning.png</xrx:icon>
+    </xrx:response>
+    else
     let $optimized-validation-report := 
       <report xmlns="">
         { $validation-report//*:status }

@@ -54,11 +54,11 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
     <!-- file info -->
     <xrx:variable>
       <xrx:name>$fileuri</xrx:name>
-      <xrx:expression>if($data//*:fileuri) then xmldb:decode($data//*:fileuri/text()) else xmldb:decode(request:get-parameter("fileuri", ""))</xrx:expression>
+      <xrx:expression>if($data//*:fileuri/text()) then xmldb:decode($data//*:fileuri/text()) else xmldb:decode(request:get-parameter("fileuri", ""))</xrx:expression>
     </xrx:variable>
     <xrx:variable>
       <xrx:name>$filename</xrx:name>
-      <xrx:expression>tokenize($fileuri, '/')[last()]</xrx:expression>
+      <xrx:expression>string(tokenize($fileuri, '/')[last()])</xrx:expression>
     </xrx:variable>
     <xrx:variable>
       <xrx:name>$filename-valid</xrx:name>
@@ -75,7 +75,7 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
     <!-- info to save the uploaded file -->
     <xrx:variable>
       <xrx:name>$filesystem-uri</xrx:name>
-      <xrx:expression>for $path in excelimport:upload-path($fileuri) return concat(system:get-exist-home(), '/webapp', $path)</xrx:expression>
+      <xrx:expression>for $path in chimport:upload-path($fileuri) return concat(system:get-exist-home(), '/webapp', $path)</xrx:expression>
     </xrx:variable>
     <xrx:variable>
       <xrx:name>$file</xrx:name>
@@ -100,7 +100,7 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
     <xrx:rules>
       <xrx:or>
         <xrx:rule><xrx:user/><xrx:role>metadata-manager</xrx:role></xrx:rule>
-        <xrx:rule><xrx:user/><xrx:community>{ metadata:atomid('archive', $archid) }</xrx:community></xrx:rule>
+        <xrx:rule><xrx:user/><xrx:community>{ metadata:atomid('archive', if($context = 'fond') then $archid else '') }</xrx:community></xrx:rule>
       </xrx:or>
     </xrx:rules>
   </xrx:auth>

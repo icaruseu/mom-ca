@@ -41,11 +41,11 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
     </xrx:variable>
     <xrx:variable>
       <xrx:name>$fileuri</xrx:name>
-      <xrx:expression>xmldb:decode($data//*:fileuri/text())</xrx:expression>
+      <xrx:expression>if($data//*:fileuri/text()) then xmldb:decode($data//*:fileuri/text()) else ''</xrx:expression>
     </xrx:variable>
     <xrx:variable>
       <xrx:name>$url</xrx:name>
-      <xrx:expression>xs:anyURI(concat('http://127.0.0.1:', conf:param('jetty-port'), if(starts-with($fileuri, '/')) then $fileuri else concat('/', $fileuri)))</xrx:expression>
+      <xrx:expression>chimport:upload-url($fileuri)</xrx:expression>
     </xrx:variable>
     <xrx:variable>
       <xrx:name>$xsl-id</xrx:name>

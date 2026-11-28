@@ -109,7 +109,7 @@ declare function publication:build-url($atomid as xs:string) as xs:string? {
 };
 
 declare function publication:is-saved($user-xml as element(xrx:user)*, $atomid as xs:string) as xs:boolean {
-  exists($user-xml//xrx:saved[xrx:id=$atomid])
+  exists($user-xml/xrx:storage/xrx:saved_list/xrx:saved[xrx:id=$atomid])
 };
 
 declare function publication:saved-by-user($user-xml as element(xrx:user)*, $atomid as xs:string*) as xs:string? {
@@ -299,13 +299,14 @@ if(matches($widget-key, '^(fond|collection|search|saved-charters|charter|charter
     <div/>
 };
 
-(: who may publish a saved charter: the moderator its author named, or an archivist of the charter's archive :)
+(: who may publish a saved charter: the moderator its author named, its author if a moderator, or an archivist of the charter's archive :)
 declare function publication:may-publish($atomid as xs:string) as xs:boolean {
     let $tag := conf:param('atom-tag-name')
     let $author := collection(conf:param('xrx-user-db-base-uri'))/xrx:user[.//xrx:saved/xrx:id = $atomid]
     let $archid := if(charter:context($atomid, $tag) = 'fond') then charter:archid($atomid, $tag) else ''
     return
     $author//xrx:moderator/text() = xmldb:get-current-user()
+    or ($author/xrx:email = xmldb:get-current-user() and auth:matches(<xrx:rule><xrx:user/><xrx:role>moderator</xrx:role></xrx:rule>))
     or ($archid != '' and auth:matches(<xrx:rule><xrx:user/><xrx:community>{ metadata:atomid('archive', $archid) }</xrx:community></xrx:rule>))
 };
 

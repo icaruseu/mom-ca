@@ -76,19 +76,20 @@ declare function service:referenced-variables($variables as element(xrx:variable
 (: 
     basic wrapper construction for services. The rule runs before the
     service's variables, which may already write, so only the variables the
-    rule refers to are computed before it.
+    rule refers to are computed before it, and the others after it.
 :)
 declare function service:preprocess($service as element(xrx:service), $serviceid) as element() {
 
     let $rule := if($service/xrx:auth) then auth:preprocess($service/xrx:auth) else 'false()'
+    let $rule-variables := service:rule-variables($service)
     return
     element { 'xrx:service' } {
         
         attribute id { $serviceid },
         '{ ',
-        service:variable-expression(<xrx:variables>{ service:rule-variables($service) }</xrx:variables>),
+        service:variable-expression(<xrx:variables>{ $rule-variables }</xrx:variables>),
         ' return if(', $rule, ') then (',
-        service:variable-expression($service/xrx:variables),
+        service:variable-expression(<xrx:variables>{ $service/xrx:variables/xrx:variable[not(xrx:name = $rule-variables/xrx:name)] }</xrx:variables>),
         ' return ',
         service:parse($service/xrx:body),
         ') else (response:set-status-code(403), ',

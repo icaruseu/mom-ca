@@ -1,0 +1,43 @@
+services:
+  momca:
+    image: momca-dev
+    build:
+      context: .
+      args:
+        BACKUP_TRIGGER: ${BACKUP_TRIGGER:-0 0 4 * * ?}
+        CACHE_SIZE: ${CACHE_SIZE:-256}
+        COLLECTION_CACHE: ${COLLECTION_CACHE:-256}
+        HTTPS_PORT: ${HTTPS_PORT:-8443}
+        HTTP_PORT: ${HTTP_PORT:-8181}
+        INIT_MEMORY: ${INIT_MEMORY:-256}
+        LUCENE_BUFFER: ${LUCENE_BUFFER:-256}
+        MAIL_DOMAIN: ${MAIL_DOMAIN:-localhost}
+        MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-momca@localhost}
+        MAX_MEMORY: ${MAX_MEMORY:-2048}
+        PASSWORD: ${PASSWORD}
+        PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8181}
+        SMTP_AUTH: "off"
+        SMTP_PORT: "1025"
+        SMTP_TLS: "off"
+        SMTP_URL: mailpit
+        USE_SSL: ${USE_SSL:-false}
+    environment:
+      HTTP_PORT: ${HTTP_PORT:-8181}
+    volumes:
+      - data-dev:/opt/momca/mom.XRX-data
+      - ./my:/opt/momca/mom.XRX/my
+    ports:
+      - "127.0.0.1:${HTTP_PORT:-8181}:${HTTP_PORT:-8181}"
+      - "127.0.0.1:${HTTPS_PORT:-8443}:${HTTPS_PORT:-8443}"
+    container_name: momca-dev
+    depends_on:
+      - mailpit
+
+  mailpit:
+    image: axllent/mailpit:v1.33.1
+    ports:
+      - "127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"
+    container_name: momca-mailpit
+
+volumes:
+  data-dev: {}

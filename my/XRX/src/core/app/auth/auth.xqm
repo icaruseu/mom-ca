@@ -26,8 +26,8 @@ module namespace auth="http://www.monasterium.net/NS/auth";
 
 declare namespace xrx="http://www.monasterium.net/NS/xrx";
 
-import module namespace user="http://www.monasterium.net/NS/user"
-    at "../user/user.xqm";
+import module namespace member="http://www.monasterium.net/NS/member"
+    at "member.xqm";
     
 (:
     the auth processing main function
@@ -111,19 +111,6 @@ declare function auth:parse($element) as item()*{
 };
 
 (:
-    the document the role or community administration writes into
-    the user's home collection. Other documents there hold the
-    user's own data, which must not grant anything.
-:)
-declare function auth:member-document($userid as xs:string, $object-type as xs:string) as document-node()* {
-
-    let $name := concat($userid, '.', $object-type, '.xml')
-    (: older documents are stored under the unencoded name :)
-    for $resource in distinct-values((xmldb:encode($name), $name))
-    return doc(concat(user:home-collection-path($userid), '/', $resource))
-};
-
-(:
     test if the given unit matches
     TODO: this function should be more generic
 :)
@@ -170,7 +157,7 @@ declare function auth:matches($rule as element(xrx:rule)) as xs:boolean {
     case element(xrx:role) return
     
         if(normalize-space($unit) = '') then false() else
-        let $user-roles := auth:member-document(xmldb:get-current-user(), 'role')/xrx:roles/xrx:role
+        let $user-roles := member:documents(xmldb:get-current-user(), 'role')/xrx:roles/xrx:role
         let $match := 
             for $user-role in $user-roles
             return
@@ -184,7 +171,7 @@ declare function auth:matches($rule as element(xrx:rule)) as xs:boolean {
     case element(xrx:community) return
     
         if(normalize-space($unit) = '') then false() else
-        let $user-communities := auth:member-document(xmldb:get-current-user(), 'community')/xrx:communities/xrx:community
+        let $user-communities := member:documents(xmldb:get-current-user(), 'community')/xrx:communities/xrx:community
         let $match := 
             for $user-community in $user-communities
             return

@@ -270,7 +270,7 @@ public class SendEmailFunction extends BasicFunction
 
         try
         {
-            //Create a sendmail Process with one argument per address, because sendmail replacements differ in whether they split an address list;
+            //Create a sendmail Process with one argument per address, because sendmail replacements differ in whether they split an address list.
             //"--" ends the options, so no address is read as one
             final List<String> command = new ArrayList<>();
             command.add("/usr/sbin/sendmail");
@@ -478,12 +478,6 @@ public class SendEmailFunction extends BasicFunction
         return true;
     }
 	
-    /**
-     * The bare addresses of all recipients, one per address, also where a to, cc or bcc field holds a list
-     *
-     * @param mail representation of the email to send
-     * @return the addresses for the envelope
-     */
     private static boolean hasLineBreakInAddresses(final Mail mail)
     {
         final List<String> fields = new ArrayList<>();
@@ -501,6 +495,12 @@ public class SendEmailFunction extends BasicFunction
         return false;
     }
 
+    /**
+     * The bare addresses of all recipients, one per address, also where a to, cc or bcc field holds a list
+     *
+     * @param mail representation of the email to send
+     * @return the addresses for the envelope
+     */
     private static List<String> envelopeAddresses(final Mail mail)
     {
         final List<String> fields = new ArrayList<>();

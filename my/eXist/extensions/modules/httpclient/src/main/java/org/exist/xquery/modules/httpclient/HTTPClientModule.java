@@ -109,6 +109,9 @@ public class HTTPClientModule extends AbstractInternalModule
 
     private static HttpClient setupHttpClient() {
         final HttpConnectionManager httpConnectionManager = new MultiThreadedHttpConnectionManager();
+        // Without timeouts a request to a host that never answers holds its database broker forever
+        httpConnectionManager.getParams().setConnectionTimeout(10_000);
+        httpConnectionManager.getParams().setSoTimeout(60_000);
         final HttpClient client = new HttpClient(httpConnectionManager);
 
         //config from file if present

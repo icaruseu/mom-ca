@@ -181,14 +181,12 @@ declare function local:eval($xrx as element()) {
 declare function local:atom-write-allowed($atom-action as xs:string) as xs:boolean {
 
     let $feed := xmldb:decode($atom:feed)
-    let $all-tokens := tokenize($feed, '/')[. != '']
-    (: feeds with tokens start with the data collection's path :)
-    let $tokens := if($all-tokens[1] = 'db' and $all-tokens[2] = 'mom-data') then subsequence($all-tokens, 3) else $all-tokens
+    let $tokens := tokenize($feed, '/')[. != '']
     let $feed-position := if($tokens[1] = 'xrx.htdoc' or starts-with($tokens[1], 'metadata.')) then 1 else ()
     let $collection := $tokens[$feed-position]
     let $metadata-manager := <xrx:rule><xrx:user/><xrx:role>metadata-manager</xrx:role></xrx:rule>
     return
-    if(contains($atom:feed, '..') or contains($feed, '..') or empty($feed-position)) then false()
+    if(tokenize($feed, '/') = ('.', '..') or empty($feed-position)) then false()
     else if($collection = 'xrx.htdoc') then
         $atom-action = ('PUT', 'POST') and auth:matches(<xrx:rule><xrx:user/><xrx:role>html-author</xrx:role></xrx:rule>)
     else if($collection = ('metadata.archive.public', 'metadata.fond.public')) then
@@ -199,7 +197,13 @@ declare function local:atom-write-allowed($atom-action as xs:string) as xs:boole
     else if($collection = 'metadata.collection.public') then
         $atom-action = 'PUT' and auth:matches($metadata-manager)
     else if($collection = 'metadata.charter.saved') then
-        $atom-action = ('POST', 'CONTRIBUTE') and auth:matches(<xrx:rule><xrx:user/><xrx:dbgroup>atom</xrx:dbgroup></xrx:rule>)
+        (: an existing saved charter: POST by the user who saved it, CONTRIBUTE also by someone who may publish it. The posted entry keeps the stored id, because a second entry with another charter's id would block that charter. :)
+        let $saved-id := string(doc(concat($atom:db-base-uri, $atom:collection, $atom:resource))/atom:entry/atom:id)
+        return
+        $atom-action = ('POST', 'CONTRIBUTE') and $saved-id != ''
+        and string(($data/descendant-or-self::atom:entry)[1]/atom:id) = $saved-id
+        and auth:matches(<xrx:rule><xrx:user/><xrx:dbgroup>atom</xrx:dbgroup></xrx:rule>)
+        and (publication:is-saved($xrx:user-xml, $saved-id) or ($atom-action = 'CONTRIBUTE' and publication:may-publish($saved-id)))
     else false()
 };
 
@@ -285,7 +289,6 @@ declare function local:mode-embeddedwidget() {
     local:eval($compiled-embeddedwidget)
 };
 
-(: main function to process main widgets :)
 (:
     The ETag of a public charter page for anonymous visitors: the last change
     of the charter, of its fond and archive or its collection, and of the
@@ -304,11 +307,11 @@ declare function local:charter-etag($compiled-mainwidget as element()) as xs:str
     if(empty($path-tokens) or $path-tokens = ('', '.', '..')) then ()
     else
         let $data := conf:param('data-db-base-uri')
-        let $context-path := string-join(for $token in $path-tokens[position() lt last()] return xmldb:encode($token), '/')
+        let $context-path := string-join($path-tokens[position() lt last()], '/')
         let $collection := concat($data, 'metadata.charter.public/', $context-path)
-        let $resource := concat(xmldb:encode($path-tokens[last()]), '.cei.xml')
+        let $resource := concat($path-tokens[last()], '.cei.xml')
         let $context-collections :=
-            if(count($path-tokens) = 3) then (concat($data, 'metadata.fond.public/', $context-path), concat($data, 'metadata.archive.public/', xmldb:encode($path-tokens[1])))
+            if(count($path-tokens) = 3) then (concat($data, 'metadata.fond.public/', $context-path), concat($data, 'metadata.archive.public/', $path-tokens[1]))
             else (concat($data, 'metadata.collection.public/', $context-path), concat($data, 'metadata.mycollection.public/', $context-path))
         return
         if(not(doc-available(concat($collection, '/', $resource)))) then ()
@@ -324,6 +327,7 @@ declare function local:charter-etag($compiled-mainwidget as element()) as xs:str
             concat('"charter-', string-join(for $change in $changes return translate(string($change), ':-T.+Z', ''), '-'), '-', $xrx:lang, '-', translate(string(current-date()), ':-+Z', ''), '"')
 };
 
+(: main function to process main widgets :)
 declare function local:mode-mainwidget() {
 
     let $mainwidgetid := widget:mainwidgetid($xrx:mainwidget/xrx:id/text())

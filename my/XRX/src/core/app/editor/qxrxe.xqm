@@ -269,7 +269,6 @@ declare function qxrxe:is-xs-element($node-info){
 
 declare function qxrxe:get-label($node-info, $xsd){
     let $appinfos := qxrxe:get-appinfos($node-info, $xsd)
-    let $log := util:log("ERROR", $appinfos)
     let $xrxe-label := $appinfos/xrxe:label[1]
 
     let $translate := xrxe-conf:translate($xrxe-label)
@@ -892,8 +891,13 @@ declare function qxrxe:create-content($content-definition, $prefix, $context, $x
 
 declare function qxrxe:create-attributes($type, $context-node, $xsd){
     if($type instance of node()) then
-        for $attribute-info  in qxrxe:get-relevant-attributes($type, $context-node, $xsd)
+        let $attributes :=
+            for $attribute-info  in qxrxe:get-relevant-attributes($type, $context-node, $xsd)
             return qxrxe:create-attribute($attribute-info, $context-node, $xsd)
+        (: a schema may declare an attribute twice for one element, through two attribute groups :)
+        for $attribute at $position in $attributes
+        where not(node-name($attribute) = $attributes[position() lt $position]/node-name(.))
+        return $attribute
     else
         ()
 };

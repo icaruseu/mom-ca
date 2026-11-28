@@ -65,9 +65,10 @@ declare function collectionsearch:createResults($collection, $collection_id, $no
         <results>
             {
                 (:for all charters in collection with the node == $node_name:)
-                let $local-name := substring-after($node_name, 'cei:')
+                (: evaluated so that the element index serves the name test, which a name comparison can't
+                   use; the pattern admits nothing but an element name, so no code can come from the request :)
                 let $nodes :=
-                    if(matches($node_name, '^cei:[A-Za-z][A-Za-z0-9]*$')) then $collection//cei:text//cei:*[local-name() = $local-name]
+                    if(matches($node_name, '^cei:[A-Za-z][A-Za-z0-9]*$')) then util:eval(concat('$collection//cei:text//', $node_name))
                     else ()
                 (: every term with "All", otherwise the terms starting with $first_character :)
                 for $node in $nodes

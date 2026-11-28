@@ -36,7 +36,7 @@ MOM-CA is based on [eXist-db](http://exist-db.org), an XML database and applicat
 - The database content is defined as a volume and is defined in the included `docker-compose.yml` as the `data` volume.
 - The `./my` folder is mounted into the container to make direct changes to the source code easily possible. Changes still have to be compiled to be visible *inside* the database.
 - The included `docker-compose.yml` can be extended by using [multiple configuration files](https://docs.docker.com/compose/extends/#multiple-compose-files).
-- An admin user with the password specified in the environment parameters will be created in the image
+- An admin user with the password specified in the environment parameters will be created in the image. The image contains this password and the mail password, so don't push it to a public or shared registry.
 - The system will be accessible at localhost:8181 (or using the configured port). To be reachable outside of the host system, a reverse proxy like nginx or traefik has to be configured.
 
 ### Prerequisites
@@ -62,7 +62,10 @@ It is possible to set various parameters that MOM-CA will use when building a do
 | MAIL_USER         |               | no        | The email server user account name                          |
 | MAX_MEMORY        | 2048          | no        | The maximum memory available to the database.               |
 | PASSWORD          |               | yes       | The admin password to set during build.                     |
-| PUBLIC_URL        | http://localhost:8181 | no | The address visitors use, without trailing slash. Links in emails and OAI records are built from it. |
+| PUBLIC_URL        |               | yes       | The address visitors use, without trailing slash. Links in emails and OAI records are built from it, so set it also when upgrading an existing installation. |
+| SMTP_AUTH         | on            | no        | Whether the smtp server requires a login (on or off).       |
+| SMTP_PORT         | 587           | no        | The port of the smtp server.                                |
+| SMTP_TLS          | on            | no        | Whether the connection to the smtp server uses TLS (on or off). |
 | SMTP_URL          |               | no        | The url of the smtp server to send mails with.              |
 | USE_SSL           | false         | no        | Whether or not BetterFORM/eXist understands SSL connections |
 
@@ -133,6 +136,14 @@ networks:
   traefik:
     external: true
 ```
+
+### Development setup
+
+`docker-compose.dev.yml` runs MOM-CA with [Mailpit](https://mailpit.axllent.org), which catches all mail instead of sending it, and binds all ports to localhost only. It reads the same `.env` file, in which only `PASSWORD` is mandatory. Set `PUBLIC_URL` as well when you change `HTTP_PORT`.
+
+- Build and start it with `docker compose -f docker-compose.dev.yml up -d --build`.
+- The application runs at `http://localhost:8181` (or `HTTP_PORT`), Mailpit's inbox at `http://localhost:8025` (or `MAILPIT_UI_PORT`).
+- The container is named `momca-dev`, so commands such as `docker exec -it momca-dev ant compile-xrx-project` replace `momca` in the instructions above.
 
 ### Email
 

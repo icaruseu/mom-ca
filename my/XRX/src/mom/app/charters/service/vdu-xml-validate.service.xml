@@ -45,7 +45,7 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
         </xrx:variable>
         <xrx:variable>
             <xrx:name>$validation-report</xrx:name>
-            <xrx:expression>data:validate($data-as-xml, $cei-schema)</xrx:expression>
+            <xrx:expression>for $cei in $data-as-xml return data:validate($cei, $cei-schema)</xrx:expression>
         </xrx:variable>
         <xrx:variable>
             <xrx:name>$is-valid</xrx:name>
@@ -68,6 +68,17 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
     </xrx:auth>
     <xrx:body>
     {
+    if(empty($data-as-xml)) then
+    <xrx:response status="-1">
+      <xrx:message>
+        <xrx:i18n>
+          <xrx:key>no-charters-found</xrx:key>
+          <xrx:default>No charters found.</xrx:default>
+        </xrx:i18n>
+      </xrx:message>
+      <xrx:icon>{ conf:param('request-root') }dialog-warning.png</xrx:icon>
+    </xrx:response>
+    else
     let $optimized-validation-report := 
       <report>
         { $validation-report//*:status }

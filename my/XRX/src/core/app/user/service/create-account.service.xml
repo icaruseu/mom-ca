@@ -54,7 +54,17 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
 			    <xrx:key>confirm-account-email</xrx:key>
 			  </xrx:sendmail>
 		return
-		if($email-already-exists) then
+		if($email-already-exists and account:is-recently-registered(string($data//xrx:email[1]))) then
+		<xrx:response status="0">
+			<xrx:message>
+			  <xrx:i18n>
+			    <xrx:key>registration-pending-message</xrx:key>
+			    <xrx:default>A registration for this address is waiting for confirmation. Use the link in the email, or register again in 15 minutes.</xrx:default>
+			  </xrx:i18n>
+			</xrx:message>
+			<xrx:icon>{ conf:param('request-root') }dialog-warning.png</xrx:icon>
+		</xrx:response>
+		else if($email-already-exists) then
 		<xrx:response status="0">
 			<xrx:message>
 			  <xrx:i18n>

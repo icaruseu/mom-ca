@@ -30,7 +30,10 @@ import module namespace metadata="http://www.monasterium.net/NS/metadata"
     at "../metadata/metadata.xqm";
 import module namespace conf="http://www.monasterium.net/NS/conf"
     at "../xrx/conf.xqm";
+import module namespace data="http://www.monasterium.net/NS/data"
+    at "../data/data.xqm";
 
+declare namespace cei="http://www.monasterium.net/NS/cei";
 declare namespace xf="http://www.w3.org/2002/xforms";
 declare namespace ev="http://www.w3.org/2001/xml-events";
 declare namespace xrx="http://www.monasterium.net/NS/xrx";
@@ -87,9 +90,23 @@ declare function chimport:recent-file($import-info as element(xrx:import)) {
 (:~
   is uploaded XML file well-formed?
 :)
+(: a file betterFORM received as upload, as a path below the web application :)
+declare function chimport:upload-path($fileuri as xs:string?) as xs:string? {
+    let $path := if(starts-with($fileuri, '/')) then $fileuri else concat('/', $fileuri)
+    return
+    if(matches($path, '^/upload/[^/]+(/[^/]+)*$') and not(tokenize($path, '/') = ('.', '..'))) then $path else ()
+};
+
+(: an uploaded file, fetched from the web application itself :)
+declare function chimport:upload-url($fileuri as xs:string?) as xs:anyURI? {
+    for $path in chimport:upload-path($fileuri)
+    return xs:anyURI(concat('http://127.0.0.1:', conf:param('jetty-port'), $path))
+};
+
 declare function chimport:is-wellformed($url) {
 
-    try { doc($url)/* } catch * { <error>{ $err:description }</error> }
+    if(empty($url)) then <error>File not found</error>
+    else try { doc($url)/* } catch * { <error>{ $err:description }</error> }
 };
 
 (:~
@@ -106,14 +123,24 @@ declare function chimport:stylesheet-allowed($stylesheet as node()?) as xs:boole
 
     let $xsl-namespace := 'http://www.w3.org/1999/XSL/Transform'
     let $elements := $stylesheet/descendant-or-self::*
-    (: text nodes too, because XSLT 3 evaluates them with expand-text :)
-    let $expressions := replace(string-join(($elements/@*, $elements/text()), ' '), '\(:.*?:\)', ' ')
+    (: XSLT evaluates the attributes of its instructions and its own attributes on literal result
+       elements (xsl:use-when), and elsewhere only what stands in braces (attribute value templates
+       and, with expand-text, text value templates). Such values are checked whole, because braces
+       can nest. Comments stay in, because a comment between a function name and its call also starts
+       with '(' and still matches. :)
+    let $evaluated := (
+        $elements[namespace-uri() = $xsl-namespace]/@*,
+        $elements[not(namespace-uri() = $xsl-namespace)]/@*[namespace-uri() = $xsl-namespace],
+        ($elements[not(namespace-uri() = $xsl-namespace)]/@*[not(namespace-uri() = $xsl-namespace)], $elements/text())[contains(., '{')]
+    )
+    let $expressions := string-join($evaluated, ' ')
     return
     exists($stylesheet)
     and not($elements[namespace-uri() = $xsl-namespace][local-name() = ('import', 'include', 'result-document')])
     and not($elements/@*[local-name() = 'extension-element-prefixes'])
-    (: with any prefix, since any prefix can be bound to the function namespace, and as call or function reference :)
-    and not(matches($expressions, '(^|\C|:)(document|doc|doc-available|unparsed-text|unparsed-text-lines|unparsed-text-available|collection|uri-collection|function-lookup|transform|load-xquery-module|json-doc|environment-variable|available-environment-variables)\s*(\(|#)'))
+    (: with any prefix, since any prefix can be bound to the function namespace, as call or function
+       reference, and after '-', which \C counts as a name character although '-doc(…)' is a negation :)
+    and not(matches($expressions, '(^|\C|[:\-])(document|doc|doc-available|unparsed-text|unparsed-text-lines|unparsed-text-available|collection|uri-collection|function-lookup|transform|load-xquery-module|json-doc|environment-variable|available-environment-variables)\s*(\(|#)'))
     and not(contains($expressions, 'Q{'))
     and not(
         some $element in $elements, $prefix in in-scope-prefixes($element)
@@ -126,6 +153,26 @@ declare function chimport:transform($data-as-xml, $stylesheet) {
     if(not(chimport:stylesheet-allowed($stylesheet))) then <error>The stylesheet reads or writes outside its input and is not run.</error>
     else
     try { transform:transform($data-as-xml, $stylesheet, ()) } catch * { <error>{ $err:description }</error> }
+};
+
+(: The import stylesheets wrap the charters in a cei:text of type "collection", which the
+   schema doesn't allow. The import stores only the charters, so the wrapper is validated
+   as a charter text, whose content model includes cei:group. :)
+declare function chimport:validate-transformed($transformed as element()?, $schema as element(xs:schema)) as element()? {
+    for $cei in $transformed
+    let $copy :=
+        if($cei/self::cei:text[@type = 'collection']) then chimport:as-charter-text($cei)
+        else
+            element { node-name($cei) } {
+                $cei/@*,
+                for $child in $cei/node()
+                return if($child/self::cei:text[@type = 'collection']) then chimport:as-charter-text($child) else $child
+            }
+    return data:validate($copy, $schema)
+};
+
+declare %private function chimport:as-charter-text($text as element()) as element() {
+    element { node-name($text) } { $text/@* except $text/@type, attribute type { 'charter' }, $text/node() }
 };
 
 (:~

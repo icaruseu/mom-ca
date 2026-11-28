@@ -40,13 +40,20 @@ import module namespace charter="http://www.monasterium.net/NS/charter"
 
 declare function mycharter:is-shared-with($entry as element(atom:entry), $userid as xs:string) as xs:boolean {
 
+    (: <user base>/<home>/metadata.charter/<collection>/<id>.charter.xml has its share document at
+       <user base>/<home>/metadata.charter.share/<collection>/<id>.charter.share.xml :)
+    let $user-base := conf:param('xrx-user-db-base-uri')
     let $collection-name-charter := util:collection-name($entry)
+    let $tokens := tokenize(substring-after($collection-name-charter, $user-base), '/')
     let $document-name-charter := util:document-name($entry)
-    let $collection-name-charter-shared := replace($collection-name-charter, 'charter', 'charter.share')
-    let $document-name-charter-shared := replace($document-name-charter, 'charter', 'charter.share')
-    let $document-share := doc(concat($collection-name-charter-shared, '/', $document-name-charter-shared))
     return
-    count($document-share//xrx:userid[.=$userid]) gt 0
+    if(starts-with($collection-name-charter, $user-base) and $tokens[2] = 'metadata.charter' and ends-with($document-name-charter, '.charter.xml')) then
+        let $collection-name-charter-shared := concat($user-base, string-join(($tokens[1], 'metadata.charter.share', subsequence($tokens, 3)), '/'))
+        let $document-name-charter-shared := replace($document-name-charter, '\.charter\.xml$', '.charter.share.xml')
+        let $document-share := doc(concat($collection-name-charter-shared, '/', $document-name-charter-shared))
+        return
+        count($document-share//xrx:userid[.=$userid]) gt 0
+    else false()
 };
 
 

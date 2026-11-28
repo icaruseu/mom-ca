@@ -37,7 +37,8 @@ declare function jsonx:array($sequence as xs:string*) as xs:string {
 
 declare function jsonx:string($string as xs:string) as xs:string {
     
-    concat('"', replace(replace($string, "'", "`"), '"', '`'), '"')
+    (: XML 1.0 admits no other control characters :)
+    concat('"', replace(replace(replace(replace(replace($string, '\\', '\\\\'), '"', '\\"'), '\n', '\\n'), '\r', '\\r'), '\t', '\\t'), '"')
 };
 
 declare function jsonx:pair($key as xs:string, $value as xs:string) as xs:string {

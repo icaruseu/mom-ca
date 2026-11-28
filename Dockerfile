@@ -20,7 +20,10 @@ ARG MAIL_PASSWORD
 ARG MAIL_USER
 ARG MAX_MEMORY=2048
 ARG PASSWORD
-ARG PUBLIC_URL='http://localhost:8181'
+ARG PUBLIC_URL
+ARG SMTP_AUTH=on
+ARG SMTP_PORT=587
+ARG SMTP_TLS=on
 ARG SMTP_URL
 ARG USE_SSL=false
 
@@ -42,7 +45,8 @@ WORKDIR /opt/momca/mom.XRX
 
 COPY . .
 
-RUN echo '<?xml version="1.0" encoding="UTF-8"?>' > build.properties.xml &&\
+RUN test -n "${PUBLIC_URL}" || { echo 'PUBLIC_URL is not set' >&2; exit 1; } &&\
+  echo '<?xml version="1.0" encoding="UTF-8"?>' > build.properties.xml &&\
   echo '<XRX>' >> build.properties.xml &&\
   echo '<project-name>mom</project-name>' >> build.properties.xml &&\
   echo '<public-url>'"${PUBLIC_URL}"'</public-url>' >> build.properties.xml &&\
@@ -81,13 +85,13 @@ ENV EXIST_HOME=/opt/momca/mom.XRX/localhost
 
 RUN touch /etc/msmtprc &&\
   echo "defaults" >> /etc/msmtprc &&\
-  echo "tls on" >> /etc/msmtprc &&\
+  echo "tls ${SMTP_TLS}" >> /etc/msmtprc &&\
   echo "tls_trust_file /etc/ssl/certs/ca-certificates.crt" >> /etc/msmtprc &&\
   echo "logfile /var/log/msmtp/msmtp.log" >> /etc/msmtprc &&\
   echo "account smtp" >> /etc/msmtprc &&\
-  echo "auth on" >> /etc/msmtprc &&\
+  echo "auth ${SMTP_AUTH}" >> /etc/msmtprc &&\
   echo "host ${SMTP_URL}" >> /etc/msmtprc &&\
-  echo "port 587" >> /etc/msmtprc &&\
+  echo "port ${SMTP_PORT}" >> /etc/msmtprc &&\
   echo "domain ${MAIL_DOMAIN}" >> /etc/msmtprc &&\
   echo "from ${MAIL_FROM_ADDRESS}" >> /etc/msmtprc &&\
   echo "user ${MAIL_USER}" >> /etc/msmtprc &&\

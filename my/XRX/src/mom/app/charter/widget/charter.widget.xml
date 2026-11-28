@@ -39,15 +39,6 @@ lenient towards the inclusion of components into other systems, once
 it leaves the active development stage.
   </xrx:licence>
   <xrx:variables>
-    <!-- config for using exist caches -->
-    <xrx:variable>
-		  <xrx:name>$options</xrx:name>
-		  <xrx:expression>map { "maximumSize": "1000"}</xrx:expression>
-	  </xrx:variable>
-    <xrx:variable>
-        <xrx:name>$cache</xrx:name>
-        <xrx:expression>cache:create("liveview", $options)</xrx:expression>
-    </xrx:variable>
     <!-- charter context: collection or fond? -->
     <xrx:variable>
       <xrx:name>$wcharter:context</xrx:name>
@@ -1433,6 +1424,8 @@ p#first {{
               $search:q,
               for $charter in $wcharter:charter[1] return string(xmldb:last-modified(util:collection-name($charter), util:document-name($charter)))
             ), ' ')
+          (: created here with its limit: cache:get and cache:put create a missing cache without one, and the widgets that inherit this view replace its variables :)
+          let $create := if(cache:names() = 'liveview') then () else cache:create('liveview', map { 'maximumSize': 1000 })
           let $cachedContent := cache:get("liveview", $cache-key)
           let $transform := 
             if($cachedContent) then

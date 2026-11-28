@@ -50,7 +50,7 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
             let $atom-tag-name  := conf:param('atom-tag-name')
             let $charter-atomid := $charter-file/atom:id/text()
             let $collection-id  := charter:collectionid($charter-atomid, $atom-tag-name)
-            let $svg-file := collection(concat($annotation:collection-base-path-svg, $collection-id, '/', $annotation:charter, '/'))//*:svg[@id = xs:string($annotation:svg-id)]
+            let $svg-file := collection(data:uri(concat($annotation:collection-base-path-svg, $collection-id, '/', $annotation:charter, '/')))//*:svg[@id = xs:string($annotation:svg-id)]
         	  return
               if (empty($svg-file)) then
                    (: file does not exist - create new one :)
@@ -63,7 +63,7 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
            	  else
            	   $svg-file
          else
-          let $svg-file := collection(concat($annotation:collection-base-path-svg, $collection, '/', $annotation:charter, '/'))//*:svg[@id = xs:string($annotation:svg-id)]
+          let $svg-file := collection(data:uri(concat($annotation:collection-base-path-svg, $collection, '/', $annotation:charter, '/')))//*:svg[@id = xs:string($annotation:svg-id)]
           return
             if (empty($svg-file)) then
               xs:string("Not available")

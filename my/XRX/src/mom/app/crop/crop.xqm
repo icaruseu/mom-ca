@@ -28,6 +28,8 @@ import module namespace conf="http://www.monasterium.net/NS/conf"
     at "../xrx/conf.xqm";
 import module namespace auth="http://www.monasterium.net/NS/auth"
     at "../auth/auth.xqm";
+import module namespace data="http://www.monasterium.net/NS/data"
+    at "../data/data.xqm";
     
 declare namespace response="http://exist-db.org/xquery/response";
 declare namespace request="http://exist-db.org/xquery/request";
@@ -42,19 +44,33 @@ declare variable $crop:db-base-uri := conf:param('data-db-base-uri');
 
 import module "http://exist-db.org/xquery/util";
 
+(: an account document named by request or stored values. data:uri refuses parent segments, and the target must be an account. :)
+declare function crop:account-document($encoded-name as xs:string?) as document-node()? {
+    let $document := doc(data:uri(concat($crop:db-base-uri, 'xrx.user/', $encoded-name, '.xml')))
+    return
+    if (exists($document/*:user)) then $document else ()
+};
+
+(: a public charter named by request or stored values. data:uri refuses parent segments. :)
+declare function crop:public-charter($archive as xs:string?, $fond as xs:string?, $charter as xs:string?) as document-node()? {
+    doc(data:uri(concat($crop:db-base-uri, 'metadata.charter.public/', $archive, '/', $fond, '/', $charter, '.cei.xml')))
+};
+
 (: 
     image URLs the server may fetch for cropping: http or https to a named
     host or a public IPv4 address, because the URL comes from the request.
     Literal internal addresses and names that spell one are refused. A name
-    that resolves to an internal address cannot be recognised here, so the
+    that resolves to an internal address cannot be recognized here, so the
     server's outbound rules cover that case.
 :)
 declare function crop:fetchable-image-url($url as xs:string?) as xs:boolean {
 
-    let $authority := replace(substring-after($url, '://'), '[/?#\\].*$', '')
-    let $host := replace(lower-case(replace(replace($authority, '^.*@', ''), ':[0-9]*$', '')), '\.+$', '')
+    let $authority := replace(substring-after($url, '://'), '[/?#].*$', '')
+    let $host := replace(lower-case(replace($authority, ':[0-9]*$', '')), '\.+$', '')
     return
-    matches($url, '^https?://', 'i')
+    (: a bare host and port only: the HTTP client reads user info and backslashes differently, so it could reach another host than the one checked here :)
+    matches($url, '^https?://[A-Za-z0-9.\-]+(:[0-9]{1,5})?([/?#]|$)', 'i')
+    and not(contains($url, '\'))
     and matches($host, '^[a-z0-9.-]+$')
     and not($host = 'localhost' or starts-with($host, 'localhost.') or ends-with($host, '.localhost'))
     and not(matches($host, '^[0-9.]+$') and (
@@ -457,7 +473,6 @@ let $number := request:get-parameter("amp;requestid","0")
 let $file-name := xmldb:encode(xmldb:get-current-user())
 let $platform-id := request:get-parameter("amp;platformid","0")
 let $collection := concat($crop:db-base-uri, 'xrx.user/')
-let $publiccol := concat($crop:db-base-uri, 'metadata.charter.public/')
 let $currentdate := current-date()
 let $actualdate := current-dateTime()
 let $factor := request:get-parameter("amp;factor","0")
@@ -466,7 +481,7 @@ let $archive := request:get-parameter("amp;archive","0")
 let $charter := request:get-parameter("amp;charter","0")
 (: Publishing needs a moderator. A public annotation may also be changed or deleted by its author. :)
 let $is-moderator := auth:matches(<xrx:rule><xrx:user/><xrx:role>moderator</xrx:role></xrx:rule>)
-let $public-spans := doc(concat($publiccol, $archive, '/', $fond, '/', $charter, '.cei.xml'))//*:surface[@*:id=$id]//*:span
+let $public-spans := crop:public-charter($archive, $fond, $charter)//*:surface[@*:id=$id]//*:span
 let $is-author := exists($public-spans) and (every $span in $public-spans satisfies xmldb:decode(string($span/@*:resp)) = xmldb:get-current-user())
 let $allowed :=
     if($type = ('directPub', 'accept') or ($type = 'updateAnno' and $status = 'report')) then $is-moderator
@@ -478,7 +493,7 @@ if(not($allowed)) then (response:set-status-code(403), <response>forbidden</resp
 else if(fn:compare($type,"ask")=0) then 
     let $moderator := doc(concat(concat($collection, $file-name), ".xml"))//*:moderator
     let $askelement := doc(concat(concat($collection, $file-name), ".xml"))//*:annotationelement[@*:id=$id]
-    let $askexist := doc(concat(concat($collection, xmldb:encode($moderator)), ".xml"))//*:askelements
+    let $askexist := crop:account-document(xmldb:encode($moderator))//*:askelements
         return
         if(empty($askexist)) then
             let $data := 
@@ -497,7 +512,7 @@ else if(fn:compare($type,"ask")=0) then
                             <xrx:url>{$askelement//*:url/text()}</xrx:url>
                          </xrx:data>
                     </xrx:annotationelement>
-            let $store-return-status := update insert $data following doc(concat(concat($collection, xmldb:encode($moderator)), ".xml"))//*:info
+            let $store-return-status := update insert $data following crop:account-document(xmldb:encode($moderator))//*:info
             let $annoreplace-return-status := update replace doc(concat(concat($collection, $file-name), ".xml"))//*:annotationelement[@* :id=$id] with $udata
              return
                 <div id="annotools{$number}" style="background: rgba(0, 0, 0, 0.0);z-index:1;display:none;position:absolute;left:{xs:integer(string($askelement//@x1))+xs:integer(string($askelement//@y2))}px;top:{xs:integer(string($askelement//@y1))-25}px;" onmouseover="$('#directannotext{$number}').css('display', 'block');$('#directannofield{$number}').css('border-color','black');$('#annotools{$number}').css('display', 'block');" onmouseout="$('#annotools{$number}').css('display', 'none');$('#directannotext{$number}').css('display', 'none');$('#directannofield{$number}').css('border-color','red');">
@@ -521,7 +536,7 @@ else if(fn:compare($type,"ask")=0) then
                             <xrx:url>{$askelement//*:url/text()}</xrx:url>
                          </xrx:data>
                     </xrx:annotationelement>
-            let $store-return-status := update insert $data into doc(concat(concat($collection, xmldb:encode($moderator)), ".xml"))//*:askelements
+            let $store-return-status := update insert $data into crop:account-document(xmldb:encode($moderator))//*:askelements
             let $annoreplace-return-status := update replace doc(concat(concat($collection, $file-name), ".xml"))//*:annotationelement[@*:id=$id] with $udata
              return
                 <div id="annotools{$number}" style="background: rgba(0, 0, 0, 0.0);z-index:1;display:none;position:absolute;left:{xs:integer(string($askelement//@x1))+xs:integer(string($askelement//@y2))}px;top:{xs:integer(string($askelement//@y1))-25}px;" onmouseover="$('#directannotext{$number}').css('display', 'block');$('#directannofield{$number}').css('border-color','black');$('#annotools{$number}').css('display', 'block');" onmouseout="$('#annotools{$number}').css('display', 'none');$('#directannotext{$number}').css('display', 'none');$('#directannofield{$number}').css('border-color','red');">
@@ -629,7 +644,7 @@ else if(fn:compare($type,"critic")=0)then
             
 else if(fn:compare($type,"accept")=0)then
      let $askelement := doc(concat(concat($collection, $file-name), ".xml"))//*:askelement[@*:id=$id]
-     let $teiexist := doc(concat(concat(concat(concat($publiccol, string($askelement//@*:archive), '/'), string($askelement//@*:fond), '/'), string($askelement//@*:charter)), ".cei.xml"))//*:tei
+     let $teiexist := crop:public-charter(string($askelement//@*:archive), string($askelement//@*:fond), string($askelement//@*:charter))//*:tei
      let $user := $askelement//@*:user
      let $data := 
                     <xrx:annotationelement id="{$id}" x1="{string($askelement//@x1)}" x2="{string($askelement//@x2)}" y1="{string($askelement//@y1)}" y2="{string($askelement//@y2)}" size="{string($askelement//@size)}" status="accept">
@@ -639,8 +654,8 @@ else if(fn:compare($type,"accept")=0)then
                             <xrx:comment>{$metadata}</xrx:comment>
                          </xrx:data>
                     </xrx:annotationelement>
-     let $annoreplace-return-status := update replace doc(concat(concat($collection, string($user)), ".xml"))//*:annotationelement[@*:id=$id] with $data
-     let $atomreplace-return-status := update replace doc(concat(concat(concat(concat($publiccol, string($askelement//@*:archive), '/'), string($askelement//@*:fond), '/'), string($askelement//@*:charter)), ".cei.xml"))//*:updated with <atom:updated>{$actualdate}</atom:updated> 
+     let $annoreplace-return-status := update replace crop:account-document(string($user))//*:annotationelement[@*:id=$id] with $data
+     let $atomreplace-return-status := update replace crop:public-charter(string($askelement//@*:archive), string($askelement//@*:fond), string($askelement//@*:charter))//*:updated with <atom:updated>{$actualdate}</atom:updated> 
      return 
              if(empty($teiexist)) then        
                     let $publishdata := 
@@ -654,7 +669,7 @@ else if(fn:compare($type,"accept")=0)then
                                </tei:surfaceGrp>
                            </tei:facsimile>
                         </tei:tei>
-                     let $store-return-status := update insert $publishdata into doc(concat(concat(concat(concat($publiccol, string($askelement//@*:archive), '/'), string($askelement//@*:fond), '/'), string($askelement//@*:charter)), ".cei.xml"))//*:content
+                     let $store-return-status := update insert $publishdata into crop:public-charter(string($askelement//@*:archive), string($askelement//@*:fond), string($askelement//@*:charter))//*:content
                      let $askdelete-return-status := update delete doc(concat(concat($collection, $file-name), ".xml"))//*:askelement[@*:id=$id]
                      return
                          <response>done</response>
@@ -664,15 +679,15 @@ else if(fn:compare($type,"accept")=0)then
                                <tei:graphic url="{$askelement//*:url/text()}" scale="{string($askelement//@size)}" height="{string($askelement//@x2)}" width="{string($askelement//@y2)}"/>
                                <tei:span resp="{string($user)}">{$askelement//*:text/text()}</tei:span>                 
                         </tei:surface>
-                    let $store-return-status := update insert $publishdata into doc(concat(concat(concat(concat($publiccol, string($askelement//@*:archive), '/'), string($askelement//@*:fond), '/'), string($askelement//@*:charter)), ".cei.xml"))//*:surfaceGrp
+                    let $store-return-status := update insert $publishdata into crop:public-charter(string($askelement//@*:archive), string($askelement//@*:fond), string($askelement//@*:charter))//*:surfaceGrp
                     let $askdelete-return-status := update delete doc(concat(concat($collection, $file-name), ".xml"))//*:askelement[@*:id=$id]
                      return
                          <response>done</response>
 
 else if(fn:compare($type,"directPub")=0)then
      let $askelement := doc(concat(concat($collection, $file-name), ".xml"))//*:annotationelement[@*:id=$id]
-     let $teiexist := doc(concat(concat(concat(concat($publiccol, string($archive), '/'), string($fond), '/'), string($charter)), ".cei.xml"))//*:tei
-     let $atomreplace-return-status := update replace doc(concat(concat(concat(concat($publiccol, string($archive), '/'), string($fond), '/'), string($charter)), ".cei.xml"))//*:updated with <atom:updated>{$actualdate}</atom:updated> 
+     let $teiexist := crop:public-charter(string($archive), string($fond), string($charter))//*:tei
+     let $atomreplace-return-status := update replace crop:public-charter(string($archive), string($fond), string($charter))//*:updated with <atom:updated>{$actualdate}</atom:updated> 
      return 
              if(empty($teiexist)) then        
                     let $publishdata := 
@@ -686,7 +701,7 @@ else if(fn:compare($type,"directPub")=0)then
                                </tei:surfaceGrp>
                            </tei:facsimile>
                         </tei:tei>
-                     let $store-return-status := update insert $publishdata into doc(concat(concat(concat(concat($publiccol, string($archive), '/'), string($fond), '/'), string($charter)), ".cei.xml"))//*:content
+                     let $store-return-status := update insert $publishdata into crop:public-charter(string($archive), string($fond), string($charter))//*:content
                      let $annodelete-return-status := update delete doc(concat(concat($collection, $file-name), ".xml"))//*:annotationelement[@*:id=$id]
                      return
                          <response>done</response>
@@ -696,7 +711,7 @@ else if(fn:compare($type,"directPub")=0)then
                                <tei:graphic url="{$askelement//*:url/text()}" scale="{string($askelement//@size)}" height="{string($askelement//@x2)}" width="{string($askelement//@y2)}"/>
                                <tei:span resp="{$file-name}">{$askelement//*:text/text()}</tei:span>                 
                         </tei:surface>
-                    let $store-return-status := update insert $publishdata into doc(concat(concat(concat(concat($publiccol, string($archive), '/'), string($fond), '/'), string($charter)), ".cei.xml"))//*:surfaceGrp
+                    let $store-return-status := update insert $publishdata into crop:public-charter(string($archive), string($fond), string($charter))//*:surfaceGrp
                     let $annodelete-return-status := update delete doc(concat(concat($collection, $file-name), ".xml"))//*:annotationelement[@*:id=$id]
                     return
                          <response>done</response>
@@ -713,7 +728,7 @@ else if(fn:compare($type,"decline")=0)then
                             <xrx:comment>{$metadata}</xrx:comment>
                          </xrx:data>
                     </xrx:annotationelement>
-            let $annoreplace-return-status := update replace doc(concat(concat($collection, string($user)), ".xml"))//*:annotationelement[@*:id=$id] with $data
+            let $annoreplace-return-status := update replace crop:account-document(string($user))//*:annotationelement[@*:id=$id] with $data
             let $askdelete-return-status := update delete doc(concat(concat($collection, $file-name), ".xml"))//*:askelement[@*:id=$id]
              return
                 <response>done</response>
@@ -730,7 +745,7 @@ else if(fn:compare($type,"answerReport")=0)then
                             <xrx:comment>{$metadata}</xrx:comment>
                          </xrx:data>
                     </xrx:reportelement>
-            let $annoreplace-return-status := update replace doc(concat(concat($collection, string($user)), ".xml"))//*:reportelement[@*:id=$id] with $data
+            let $annoreplace-return-status := update replace crop:account-document(string($user))//*:reportelement[@*:id=$id] with $data
             let $askdelete-return-status := update delete doc(concat(concat($collection, $file-name), ".xml"))//*:reportelement[@*:id=$id]
              return
                 <response>done</response>
@@ -758,8 +773,8 @@ else if(fn:compare($type,"hide")=0)then
           <response>done</response>  
           
 else if(fn:compare($type,"report")=0)then
-        let $askelement := doc(concat(concat(concat(concat($publiccol, $archive, '/'), $fond, '/'), $charter), ".cei.xml"))//*:surface[@*:id=$id]
-        let $moderator := doc(concat(concat($collection, string($askelement//*:span/@*:resp)), ".xml"))//*:moderator
+        let $askelement := crop:public-charter($archive, $fond, $charter)//*:surface[@*:id=$id]
+        let $moderator := crop:account-document(string($askelement//*:span/@*:resp))//*:moderator
         return
             let $udata := 
                     <xrx:reportelement id="{$id}" x1="{string($askelement//@*:ulx)}" x2="{string($askelement//*:graphic/@*:height)}" y1="{string($askelement//@*:uly)}" y2="{string($askelement//*:graphic/@*:width)}" size="{string($askelement//*:graphic/@*:scale)}" status="wait">
@@ -776,14 +791,14 @@ else if(fn:compare($type,"report")=0)then
                             <xrx:comment>{$metadata}</xrx:comment>
                          </xrx:data>
                     </xrx:reportelement>
-            let $store-return-status := update insert $data into doc(concat(concat($collection, xmldb:encode($moderator)), ".xml"))//*:askelements
+            let $store-return-status := update insert $data into crop:account-document(xmldb:encode($moderator))//*:askelements
             let $annoreplace-return-status := update insert $udata into doc(concat(concat($collection, $file-name), ".xml"))//*:annotations
              return
                 <response>done</response>
           
 else if(fn:compare($type,"deleteAnno")=0) then
-    let $annodelete-return-status := update delete doc(concat(concat(concat(concat($publiccol, $archive, '/'), $fond, '/'), $charter), ".cei.xml"))//*:surface[@*:id=$id]
-    let $atomreplace-return-status := update replace doc(concat(concat(concat(concat($publiccol, $archive, '/'), $fond, '/'), $charter), ".cei.xml"))//*:updated with <atom:updated>{$actualdate}</atom:updated> 
+    let $annodelete-return-status := update delete crop:public-charter($archive, $fond, $charter)//*:surface[@*:id=$id]
+    let $atomreplace-return-status := update replace crop:public-charter($archive, $fond, $charter)//*:updated with <atom:updated>{$actualdate}</atom:updated> 
     return
          <response>{string("delete")}</response> 
 
@@ -791,14 +806,14 @@ else if(fn:compare($type,"updateAnno")=0) then
     if(fn:compare($status,"report")=0) then
         let $reporter := doc(concat(concat($collection, $file-name), ".xml"))//*:reportelement[@*:id=$id]//@*:reporter
         let $userreplace-return-status := update replace doc(concat(concat($collection, $file-name), ".xml"))//*:reportelement[@*:id=$id]//*:text with <xrx:text>{substring-after($metadata, 'annotation=')}</xrx:text> 
-        let $annoreplace-return-status := update replace doc(concat(concat(concat(concat($publiccol, $archive, '/'), $fond, '/'), $charter), ".cei.xml"))//*:surface[@*:id=$id]//*:span with <tei:span resp="{$reporter}">{substring-after($metadata, 'annotation=')}</tei:span> 
-        let $atomreplace-return-status := update replace doc(concat(concat(concat(concat($publiccol, $archive, '/'), $fond, '/'), $charter), ".cei.xml"))//*:updated with <atom:updated>{$actualdate}</atom:updated> 
+        let $annoreplace-return-status := update replace crop:public-charter($archive, $fond, $charter)//*:surface[@*:id=$id]//*:span with <tei:span resp="{$reporter}">{substring-after($metadata, 'annotation=')}</tei:span> 
+        let $atomreplace-return-status := update replace crop:public-charter($archive, $fond, $charter)//*:updated with <atom:updated>{$actualdate}</atom:updated> 
         return
             <response>{string("update")}</response>
     else
-        let $reporter := string(doc(concat(concat(concat(concat($publiccol, $archive, '/'), $fond, '/'), $charter), ".cei.xml"))//*:surface[@*:id=$id]//*:span//@*:resp)
-        let $annoreplace-return-status := update replace doc(concat(concat(concat(concat($publiccol, $archive, '/'), $fond, '/'), $charter), ".cei.xml"))//*:surface[@*:id=$id]//*:span with <tei:span resp="{$reporter}">{substring-after($metadata, 'annotation=')}</tei:span> 
-        let $atomreplace-return-status := update replace doc(concat(concat(concat(concat($publiccol, $archive, '/'), $fond, '/'), $charter), ".cei.xml"))//*:updated with <atom:updated>{$actualdate}</atom:updated> 
+        let $reporter := string(crop:public-charter($archive, $fond, $charter)//*:surface[@*:id=$id]//*:span//@*:resp)
+        let $annoreplace-return-status := update replace crop:public-charter($archive, $fond, $charter)//*:surface[@*:id=$id]//*:span with <tei:span resp="{$reporter}">{substring-after($metadata, 'annotation=')}</tei:span> 
+        let $atomreplace-return-status := update replace crop:public-charter($archive, $fond, $charter)//*:updated with <atom:updated>{$actualdate}</atom:updated> 
         return
             <response>{string("update")}</response>
 
@@ -831,12 +846,12 @@ let $currentdate := current-date()
 let $code := xs:string(sum((year-from-dateTime($actualdate),month-from-dateTime($actualdate),day-from-dateTime($actualdate),hours-from-dateTime($actualdate),minutes-from-dateTime($actualdate),seconds-from-dateTime($actualdate))))
 let $newid := concat(concat(substring($name,1,2),substring($type,1,2)), translate($code, '.', ''))
 let $cropid :=  translate($code, '.', '')
-(: Publishing needs a moderator. An entry of the public image collection may also be changed by the user it belongs to. :)
+(: Publishing and deleting need a moderator. An entry of the public image collection may also be changed by the user it belongs to. :)
 let $is-moderator := auth:matches(<xrx:rule><xrx:user/><xrx:role>moderator</xrx:role></xrx:rule>)
 let $owners := doc($savepath)//*:cropelement[@*:id=$id]/@*:user
 let $is-owner := exists($owners) and (every $owner in $owners satisfies xmldb:decode(string($owner)) = xmldb:get-current-user())
 let $allowed :=
-    if($typus = ('accept', 'publishNewMod', 'publishExistMod')) then $is-moderator
+    if($typus = ('accept', 'publishNewMod', 'publishExistMod', 'delete')) then $is-moderator
     else if($typus = 'editCollection') then $is-moderator or $is-owner
     else true()
 return
@@ -844,7 +859,7 @@ if(not($allowed)) then (response:set-status-code(403), <response>forbidden</resp
 else if(fn:compare($typus,"AskNewData")=0) then 
     let $moderator := doc(concat(concat($collection, $file-name), ".xml"))//*:moderator
     let $askelement := doc(concat(concat($collection, $file-name), ".xml"))//*:data[@*:id=$id]
-    let $askexist := doc(concat(concat($collection, xmldb:encode($moderator)), ".xml"))//*:askcrops
+    let $askexist := crop:account-document(xmldb:encode($moderator))//*:askcrops
         return
         if(empty($askexist)) then
             let $data := 
@@ -865,7 +880,7 @@ else if(fn:compare($typus,"AskNewData")=0) then
                                 <xrx:note>{$imagenote}</xrx:note>
                          </xrx:data>
                          
-            let $store-return-status := update insert $data following doc(concat(concat($collection, xmldb:encode($moderator)), ".xml"))//*:info
+            let $store-return-status := update insert $data following crop:account-document(xmldb:encode($moderator))//*:info
             let $annoreplace-return-status := update replace doc(concat(concat($collection, $file-name), ".xml"))//*:data[@*:id=$id] with $udata
             return
                <data><dataid>{$newid}</dataid><cropid>{$cropid}</cropid></data>
@@ -886,7 +901,7 @@ else if(fn:compare($typus,"AskNewData")=0) then
                                 <xrx:note>{$imagenote}</xrx:note>
                    </xrx:data>
                    
-            let $store-return-status := update insert $data into doc(concat(concat($collection, xmldb:encode($moderator)), ".xml"))//*:askcrops
+            let $store-return-status := update insert $data into crop:account-document(xmldb:encode($moderator))//*:askcrops
             let $annoreplace-return-status := update replace doc(concat(concat($collection, $file-name), ".xml"))//*:data[@*:id=$id] with $udata
              return
                 <data><dataid>{$newid}</dataid><cropid>{$cropid}</cropid></data>
@@ -910,7 +925,7 @@ else if(fn:compare($typus,"AskExistData")=0) then
                                 <xrx:note>{$imagenote}</xrx:note>
                    </xrx:data>
                    
-            let $store-return-status := update insert $data into doc(concat(concat($collection, xmldb:encode($moderator)), ".xml"))//*:askcrops
+            let $store-return-status := update insert $data into crop:account-document(xmldb:encode($moderator))//*:askcrops
             let $annoreplace-return-status := update replace doc(concat(concat($collection, $file-name), ".xml"))//*:data[@*:id=$singleID] with $udata
              return
                 <data><dataid>{$newid}</dataid></data>
@@ -954,8 +969,8 @@ else if(fn:compare($typus,"accept")=0)then
      let $colinfo := string($askelement/@*:collection)
      let $dataid := string($askelement/*:data/@id)
      let $user := $askelement//@*:user
-     let $firstname := doc(concat(concat($collection, string($user)), ".xml"))//*:firstname
-     let $name := doc(concat(concat($collection, string($user)), ".xml"))//*:name
+     let $firstname := crop:account-document(string($user))//*:firstname
+     let $name := crop:account-document(string($user))//*:name
      return
         if(fn:compare($colinfo,"new")=0) then
             let $publishdata := 
@@ -974,7 +989,7 @@ else if(fn:compare($typus,"accept")=0)then
                                    <xrx:comment>{$metadata}</xrx:comment>
                            </xrx:data>
                            
-            let $annoreplace-return-status := update replace doc(concat(concat($collection, string($user)), ".xml"))//*:data[@*:id=$dataid] with $udata
+            let $annoreplace-return-status := update replace crop:account-document(string($user))//*:data[@*:id=$dataid] with $udata
             let $store-return-status := update insert $publishdata into doc($savepath)//*:imagecollections
             let $askdelete-return-status := update delete doc(concat(concat($collection, $file-name), ".xml"))//*:askcrop[@*:id=$id]
                 return
@@ -997,7 +1012,7 @@ else if(fn:compare($typus,"accept")=0)then
                                        <xrx:comment>{$metadata}</xrx:comment>
                                </xrx:data>
                                
-                let $annoreplace-return-status := update replace doc(concat(concat($collection, string($user)), ".xml"))//*:data[@*:id=$dataid] with $udata
+                let $annoreplace-return-status := update replace crop:account-document(string($user))//*:data[@*:id=$dataid] with $udata
                 let $store-return-status := update insert $publishdata into doc($savepath)//*:cropelement[@*:id=$colinfo]
                 let $askdelete-return-status := update delete doc(concat(concat($collection, $file-name), ".xml"))//*:askcrop[@*:id=$id]
                     return
@@ -1019,7 +1034,7 @@ else if(fn:compare($typus,"accept")=0)then
                                        <xrx:comment>{$metadata}</xrx:comment>
                                </xrx:data>
                                
-                let $annoreplace-return-status := update replace doc(concat(concat($collection, string($user)), ".xml"))//*:data[@*:id=$dataid] with $udata
+                let $annoreplace-return-status := update replace crop:account-document(string($user))//*:data[@*:id=$dataid] with $udata
                 let $store-return-status := update insert $publishdata into doc($savepath)//*:imagecollections
                 let $askdelete-return-status := update delete doc(concat(concat($collection, $file-name), ".xml"))//*:askcrop[@*:id=$id]
                     return
@@ -1039,7 +1054,7 @@ else if(fn:compare($typus,"decline")=0)then
                             <xrx:comment>{$metadata}</xrx:comment>
                     </xrx:data>
                     
-            let $annoreplace-return-status := update replace doc(concat(concat($collection, string($user)), ".xml"))//*:data[@*:id=$dataid] with $data
+            let $annoreplace-return-status := update replace crop:account-document(string($user))//*:data[@*:id=$dataid] with $data
             let $askdelete-return-status := update delete doc(concat(concat($collection, $file-name), ".xml"))//*:askcrop[@*:id=$id]
              return
                 <response>done</response>
@@ -1215,9 +1230,12 @@ else if(fn:compare($typus,"delete")=0) then
 
 else if(fn:compare($typus,"sendImage")=0) then 
     let $sendelement := doc(concat(concat($collection, $file-name), ".xml"))//*:data[@*:id=$id]
-    let $askexist := doc(concat(concat($collection, $send-user), ".xml"))//*:asksends
+    let $recipient := crop:account-document(xmldb:encode($send-user))
+    let $askexist := $recipient//*:asksends
         return
-        if(empty($askexist)) then
+        if(empty($recipient)) then
+            <response>{string("unknown user")}</response>
+        else if(empty($askexist)) then
             let $data := 
                  <xrx:asksends>
                     <xrx:asksend id="{$cropid}" user="{$file-name}">
@@ -1229,7 +1247,7 @@ else if(fn:compare($typus,"sendImage")=0) then
                     </xrx:asksend>
                 </xrx:asksends>
                    
-            let $store-return-status := update insert $data following doc(concat(concat($collection,  xmldb:encode($send-user)), ".xml"))//*:info
+            let $store-return-status := update insert $data following $recipient//*:info
              return
                 <response>{string("send")}</response>
         else
@@ -1242,7 +1260,7 @@ else if(fn:compare($typus,"sendImage")=0) then
                          </xrx:data>
                     </xrx:asksend>
                    
-            let $store-return-status := update insert $data into doc(concat(concat($collection,  xmldb:encode($send-user)), ".xml"))//*:asksends
+            let $store-return-status := update insert $data into $recipient//*:asksends
              return
                 <response>{string("send")}</response>
 

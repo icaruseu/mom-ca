@@ -25,8 +25,12 @@ declare variable $xrx-project-relative-path :=
         ''
     );
 
+(: Jetty passes encoded dot segments through, and the forwards below append the rest of the path, so '/jquery/%2e%2e/…' would reach any database resource :)
+if(matches(lower-case(request:get-uri()), '(^|/|\\|%2f|%5c)(\.|%2e){1,2}(/|\\|%2f|%5c|$)')) then
+    (response:set-status-code(404), <status>not found</status>)
+
 (: redirect :)
-if($exist:path = '/#XRX_PROJECT_NAME/') then
+else if($exist:path = '/#XRX_PROJECT_NAME/') then
 <dispatch xmlns="http://exist.sourceforge.net/NS/exist">
     <redirect url="/#XRX_PROJECT_NAME/home"/>
 </dispatch>
@@ -42,13 +46,6 @@ else if(starts-with($exist:path, '/icon/')) then
 else if(starts-with($exist:path, '/jssaxparser/')) then
 <dispatch xmlns="http://exist.sourceforge.net/NS/exist">
     <forward url="{ $xrx-relative-path }lib/jssaxparser{ substring-after($exist:path, 'jssaxparser') }">
-        <set-header name="Cache-Control" value="public, max-age=2592000"/>
-    </forward>
-</dispatch>
-
-else if(starts-with($exist:path, '/jquery/jquery.js')) then
-<dispatch xmlns="http://exist.sourceforge.net/NS/exist">
-    <forward url="{ $xrx-relative-path }lib/jQuery/jquery-1.8.0.js">
         <set-header name="Cache-Control" value="public, max-age=2592000"/>
     </forward>
 </dispatch>

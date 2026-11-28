@@ -51,6 +51,8 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
 	  let $user-exists :=
 	   collection(conf:param('xrx-user-db-base-uri'))/xrx:user[./xrx:email=$username]
 	  let $db-user-exists := system:as-user('admin', conf:param('dba-password'), xmldb:exists-user($username))
+	  (: an account waiting for its confirmation link is disabled :)
+	  let $db-user-enabled := $db-user-exists and system:as-user('admin', conf:param('dba-password'), sm:is-account-enabled($username))
 	  let $login := 
 	   if($user-exists and request:get-method() eq 'POST') then xmldb:login(conf:param('atom-db-base-uri'), $username, $password, true()) else false()
 	  let $copy-parameters := 
@@ -66,7 +68,7 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
 	    (response:set-status-code(405), response:set-header('Allow', 'POST'))
 	  else if($old-user-exists and not($user-exists)) then
 	    response:redirect-to(xs:anyURI(concat(conf:param('request-root'), 'login2?status=1&amp;old=', $old-username, $copy-parameters)))
-	  else if($user-exists and not($db-user-exists)) then
+	  else if($user-exists and not($db-user-enabled)) then
 	    response:redirect-to(xs:anyURI(concat(conf:param('request-root'), 'login2?status=2&amp;old=', $old-username, $copy-parameters)))
 	  else if(not($user-exists)) then
 	    response:redirect-to(xs:anyURI(concat(conf:param('request-root'), 'login2?status=3&amp;old=', $old-username, $copy-parameters)))

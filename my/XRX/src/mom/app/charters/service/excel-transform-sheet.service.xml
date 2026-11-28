@@ -74,7 +74,7 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
     </xrx:variable>
     <xrx:variable>
       <xrx:name>$fileuri</xrx:name>
-      <xrx:expression>xmldb:decode($data//*:fileuri/text())</xrx:expression>
+      <xrx:expression>if($data//*:fileuri/text()) then xmldb:decode($data//*:fileuri/text()) else ''</xrx:expression>
     </xrx:variable>
     <xrx:variable>
       <xrx:name>$uploadtype</xrx:name>
@@ -86,7 +86,7 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
     </xrx:variable>
     <xrx:variable>
       <xrx:name>$sheetinfo</xrx:name>
-      <xrx:expression>excel:sheetinfo($url, $sheetnum)</xrx:expression>
+      <xrx:expression>excelimport:sheetinfo($url, $sheetnum)</xrx:expression>
     </xrx:variable>
     <xrx:variable>
       <xrx:name>$lastrownum-exists</xrx:name>
@@ -98,7 +98,7 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
     </xrx:variable>
     <xrx:variable>
       <xrx:name>$firstrowinfo</xrx:name>
-      <xrx:expression>excel:rowinfo($url, $sheetnum, 1)</xrx:expression>
+      <xrx:expression>excelimport:rowinfo($url, $sheetnum, 1)</xrx:expression>
     </xrx:variable>
     <xrx:variable>
       <xrx:name>$number-of-cells</xrx:name>
@@ -114,7 +114,7 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
     </xrx:variable>
     <xrx:variable>
       <xrx:name>$sheet</xrx:name>
-      <xrx:expression>excel:sheet($url, $sheetnum, (1, $rows), $cells)</xrx:expression>
+      <xrx:expression>excelimport:sheet($url, $sheetnum, (1, $rows), $cells)</xrx:expression>
     </xrx:variable>
     <!-- info to store the CEI result -->
     <xrx:variable>
@@ -142,6 +142,17 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
   </xrx:auth>
   <xrx:body>
     {
+    if(empty($url)) then
+    <xrx:response status="-1">
+      <xrx:message>
+        <xrx:i18n>
+          <xrx:key>file-not-found</xrx:key>
+          <xrx:default>File not found.</xrx:default>
+        </xrx:i18n>
+      </xrx:message>
+      <xrx:icon>{ conf:param('request-root') }dialog-warning.png</xrx:icon>
+    </xrx:response>
+    else
     let $sheet2cei := excelimport:sheet2cei($sheet, $rows, $cacheid, $processid)
     let $is-valid := if($sheet2cei//report) then false() else true()
     let $store-cei :=

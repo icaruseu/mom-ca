@@ -75,6 +75,8 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
 	    this service is shared by 'discard editions'
 	    and 'remove charter' action
 	  :)
+	  (: the user who saved the charter, or someone who may publish it :)
+	  if(not(publication:is-saved($xrx:user-xml, string($atomid)) or publication:may-publish(string($atomid)))) then response:set-status-code(403) else
 	  let $update-user-xml := atom:PUT($collection, $resource, $update)
 	  
 	  (: remove saved charter :)

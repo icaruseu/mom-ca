@@ -481,11 +481,9 @@
             <fileset dir="${my-exist-extensions-src}"/>
         </copy>
 		
-		<!-- XQueryURLRewrite.java has to be patched because of rewrite of controller search -->
 		<copy todir="${exist-home}/exist-core" overwrite="true">
             <fileset dir="${my-exist-core}"/>
         </copy>
-		<!-- -->
 		
         <copy todir="${exist-home}/lib" overwrite="true">
             <fileset dir="${my-exist-lib}"/>
@@ -603,6 +601,10 @@
             &lt;redirect url='${project-name}/home'/&gt;
             &lt;/dispatch&gt;
 
+            (: Jetty's default servlet lists directories, which would list every import upload :)
+            else if (matches($exist:path, '^/upload(/.*)?/$|^/upload$')) then
+            (response:set-status-code(404), &lt;status&gt;not found&lt;/status&gt;)
+
             else
             &lt;dispatch xmlns='http://exist.sourceforge.net/NS/exist'&gt;
             &lt;ignore&gt;
@@ -624,7 +626,7 @@
         <!-- The heap comes from wrapper.local.conf, because YAJSW would read this file's value if both set it. -->
         <replaceregexp file="${wrapper-home}/conf/wrapper.conf" byline="true" match="^wrapper\.java\.(initmemory|maxmemory)=.*$" replace=""/>
         <replaceregexp file="${wrapper-home}/conf/wrapper.conf" byline="true" match="^wrapper\.logfile\.loglevel=.*$" replace="wrapper.logfile.loglevel=INFO"/>
-        <!-- A start after an unclean stop reindexes the whole database, which took 22 to 25 minutes.
+        <!-- A start after an unclean stop reindexes the whole database, which takes 20 to 25 minutes on live.
              A stop has to cover conf.xml's wait-before-shutdown (120 s) and the checkpoint, and end
              before systemd's stop limit of 5 minutes. -->
         <echo file="${wrapper-home}/conf/wrapper.conf" append="true">
@@ -702,11 +704,25 @@ include=${basedir}/wrapper.local.conf
                 return xmldb:remove('/db/apps/' || $collection)
             )
         </exist-query>
+        <!-- /db/apps has no controller of its own, so eXist passes requests below /apps on to REST,
+             where an encoded dot segment reaches any collection. -->
+        <exist-query>
+            (
+                xmldb:store('/db/apps', 'controller.xql', "xquery version '3.0';
+if (matches(lower-case(request:get-uri()), '(^|/|\\|%2f|%5c)(\.|%2e){1,2}(/|\\|%2f|%5c|$)')) then
+    (response:set-status-code(404), &lt;status&gt;not found&lt;/status&gt;)
+else
+    &lt;dispatch xmlns='http://exist.sourceforge.net/NS/exist'&gt;&lt;ignore/&gt;&lt;/dispatch&gt;
+", 'application/xquery'),
+                sm:chmod(xs:anyURI('/db/apps/controller.xql'), 'rwxr-xr-x')
+            )
+        </exist-query>
         <!-- eXide runs queries for guests. Its own restriction settings also lock out its login page,
              so a guard in its controller lets only the start page, its static files (with the
              shared-resources files it loads through $shared/) and the login through without a
              logged-in administrator. The controller dispatches on the last path segment, so a static
-             file is recognised by its extension, not by its directory. -->
+             file is recognized by its extension, not by its directory. The guard sits between markers,
+             so each run replaces the guard of an earlier run. -->
         <exist-query>
             let $controller := '/db/apps/eXide/controller.xql'
             let $source := if (util:binary-doc-available($controller)) then util:binary-to-string(util:binary-doc($controller)) else ''
@@ -714,9 +730,11 @@ include=${basedir}/wrapper.local.conf
             let $guard-function := '
 declare function local:login-required() as xs:boolean {
     not(
-        $exist:path = ("", "/")
-        or $exist:resource = ("index.html", "login", "keybindings.js", "icon.png", "help.html")
-        or ' || $static-files || '
+        not(contains(request:get-uri(), "%") or matches($exist:path, "(^|/)\.{1,2}(/|$)|\.xq[lmy]?/"))
+        and (
+            $exist:path = ("", "/", "/index.html", "/login", "/keybindings.js", "/icon.png", "/help.html")
+            or ' || $static-files || '
+        )
     )
     and not(
         let $logged-in := $login("org.exist.login", (), false())
@@ -729,14 +747,17 @@ declare function local:login-required() as xs:boolean {
     (response:set-status-code(401), &lt;status&gt;login required&lt;/status&gt;)
 
 else '
+            let $begin := '(: MOM-CA guard begin :)'
+            let $end := '(: MOM-CA guard end :)'
+            let $unguarded := replace($source, '\(: MOM-CA guard begin :\).*?\(: MOM-CA guard end :\)', '', 's')
             let $patched :=
                 replace(
-                    replace($source, 'declare function local:query-execution-allowed', $guard-function || 'declare function local:query-execution-allowed', 'q'),
-                    "if ($exist:path eq '') then", $guard-branch || "if ($exist:path eq '') then", 'q')
+                    replace($unguarded, 'declare function local:query-execution-allowed', $begin || $guard-function || $end || 'declare function local:query-execution-allowed', 'q'),
+                    "if ($exist:path eq '') then", $begin || $guard-branch || $end || "if ($exist:path eq '') then", 'q')
             return
-                if ($source eq '' or contains($source, $static-files)) then ()
-                else if (contains($source, 'local:login-required')) then
-                    error(xs:QName('exide-guard'), 'eXide controller has an unknown guard, so the guard was not updated')
+                if ($source eq '' or $patched eq $source) then ()
+                else if (contains($unguarded, 'local:login-required')) then
+                    error(xs:QName('exide-guard'), 'eXide controller has a guard outside the MOM-CA markers, so the guard was not updated')
                 else if (count(tokenize($patched, 'local:login-required')) ne 3) then
                     error(xs:QName('exide-guard'), 'eXide controller does not match the expected structure, so the guard was not applied')
                 else xmldb:store('/db/apps/eXide', 'controller.xql', $patched, 'application/xquery')
@@ -823,24 +844,30 @@ else '
     <target name="compile-xrx-project" depends="exist-classpath" description="Compiles your XRX project">
         <log message="Compiling the XRX Project"/>
         <antcall target="deploy-my-modified-xrx"/>
+        <antcall target="remove-deleted-xrx"/>
         <antcall target="reindex-xrx"/>
         <antcall target="compile-xrx">
             <param name="TARGET" value="compile-xrx-project"/>
             <param name="PROJECT_NAME" value="${project-name}"/>
             <param name="APP_NAME" value=""/>
         </antcall>
+        <antcall target="reindex-xrx"/>
+        <antcall target="check-xrx-live"/>
         <antcall target="update-i18n-catalogs"/>
     </target>
 
     <target name="compile-xrx-app" description="Compiles your XRX project. Usage: ant compile-xrx-app -Dapp={$app}">
         <log message="Compiling the XRX App"/>
         <antcall target="deploy-my-modified-xrx"/>
+        <antcall target="remove-deleted-xrx"/>
         <antcall target="reindex-xrx"/>
         <antcall target="compile-xrx">
             <param name="TARGET" value="compile-xrx-app"/>
             <param name="PROJECT_NAME" value="${project-name}"/>
             <param name="APP_NAME" value="${app}"/>
         </antcall>
+        <antcall target="reindex-xrx"/>
+        <antcall target="check-xrx-live"/>
         <antcall target="update-i18n-catalogs"/>
     </target>
 
@@ -869,6 +896,104 @@ else '
         <exist-query>
             (xmldb:reindex('/db/${xrx-src-collection-name}'), xmldb:reindex('/db/${xrx-live-collection-name}'))
         </exist-query>
+    </target>
+
+    <!-- A compile stores only files changed since the last one, so sources deleted from my/ would stay
+         in the database, and the compiler stops on a service whose mapping is gone. -->
+    <target name="remove-deleted-xrx" depends="exist-classpath">
+        <log message="Removing XRX sources that no longer exist under ${my-xrx-src}"/>
+        <pathconvert property="xrx-src-files" pathsep="&#10;" dirsep="/">
+            <fileset dir="${my-xrx-src}" includes="${deploy-src}"/>
+            <map from="${basedir}/${my-xrx-src}/" to=""/>
+        </pathconvert>
+        <exist-query outputproperty="xrx-src-removed">
+            declare function local:resources($collection as xs:string, $relative as xs:string) as element(resource)* {
+                (
+                    for $name in xmldb:get-child-resources($collection)
+                    return &lt;resource collection="{ $collection }" name="{ $name }" path="{ concat($relative, xmldb:decode($name)) }"/&gt;,
+                    for $child in xmldb:get-child-collections($collection)
+                    return local:resources(concat($collection, '/', $child), concat($relative, xmldb:decode($child), '/'))
+                )
+            };
+            (: the build stores these two itself on every compile :)
+            (: the compiler takes every collection under app/ for an app, so collections left without resources go too :)
+            declare function local:empty-collections($collection as xs:string) as xs:string* {
+                for $child in xmldb:get-child-collections($collection)
+                let $path := concat($collection, '/', $child)
+                return if (empty(local:resources($path, ''))) then $path else local:empty-collections($path)
+            };
+            let $kept := (tokenize('${xrx-src-files}', '\n'), 'core/app/xrx/xrx.conf.xml', 'core/app/xrx/compiler.xql')
+            let $deleted := local:resources('/db/${xrx-src-collection-name}', '')[not(@path = $kept)]
+            return
+                if (not('core/app/xrx/main.xql' = $kept)) then error(xs:QName('remove-deleted-xrx'), 'the list of source files is incomplete, so nothing was removed')
+                else (
+                    for $resource in $deleted return xmldb:remove($resource/@collection, $resource/@name),
+                    let $empty := local:empty-collections('/db/${xrx-src-collection-name}')
+                    let $remove-empty := for $collection in $empty return xmldb:remove($collection)
+                    (: compiled apps whose sources are gone, because the compile imports the modules of every compiled app :)
+                    let $live-apps := '/db/${xrx-live-collection-name}/${project-name}/app'
+                    let $stale-apps :=
+                        if (not(xmldb:collection-available($live-apps))) then ()
+                        else
+                            for $app in xmldb:get-child-collections($live-apps)
+                            where not(xmldb:collection-available(concat('/db/${xrx-src-collection-name}/${project-name}/app/', $app)) or xmldb:collection-available(concat('/db/${xrx-src-collection-name}/core/app/', $app)))
+                            return concat($live-apps, '/', $app)
+                    return (
+                        for $collection in $stale-apps return xmldb:remove($collection),
+                        concat(count($deleted), ' deleted sources, ', count($empty), ' empty collections and ', count($stale-apps), ' compiled apps without sources removed: ', string-join(($deleted/@path, $empty, $stale-apps), ' '))
+                    )
+                )
+        </exist-query>
+        <echo>${xrx-src-removed}</echo>
+    </target>
+
+    <!-- Fails when the compiled collection holds a document that eXist can't read, a binary resource
+         that answers as XML, a compiled script twice or a copied file that differs from its source.
+         Some damage to documents written by eXist 4.7 shows only at the next restart, so run this
+         target again after restarting; when it fails, compile again. -->
+    <target name="check-xrx-live" depends="exist-classpath">
+        <log message="Checking the compiled XRX collection"/>
+        <exist-query outputproperty="xrx-live-check">
+            declare namespace xhtml="http://www.w3.org/1999/xhtml";
+            declare function local:paths($collection as xs:string) as xs:string* {
+                (
+                    for $name in xmldb:get-child-resources($collection) return concat($collection, '/', $name),
+                    for $child in xmldb:get-child-collections($collection) return local:paths(concat($collection, '/', $child))
+                )
+            };
+            let $live := '/db/${xrx-live-collection-name}'
+            let $unreadable :=
+                for $path in local:paths($live)[not(util:binary-doc-available(.))]
+                where (try { local-name(doc($path)/*) = '' } catch * { true() })
+                return $path
+            let $binary-as-xml := for $root in collection($live)/* let $uri := document-uri(root($root)) where util:binary-doc-available($uri) return $uri
+            let $ids := collection($live)/xhtml:script/@id/string()
+            let $duplicate-ids := distinct-values($ids[count(index-of($ids, .)) gt 1])
+            (: the files the compiler copies, with their sources; core's top-level files are copied after the project's :)
+            let $src := '/db/${xrx-src-collection-name}'
+            let $project := concat($live, '/${project-name}')
+            let $top-level := xmldb:get-child-resources(concat($src, '/${project-name}'))
+            let $core-top-level := xmldb:get-child-resources(concat($src, '/core'))
+            let $copies := (
+                for $name in distinct-values(($top-level, $core-top-level))[. != 'controller.xql']
+                return &lt;copy source="{ concat($src, if ($name = $core-top-level) then '/core/' else '/${project-name}/', $name) }" target="{ concat($project, '/', $name) }"/&gt;,
+                for $path in (if (xmldb:collection-available(concat($src, '/${project-name}/res'))) then local:paths(concat($src, '/${project-name}/res')) else ())
+                return &lt;copy source="{ $path }" target="{ concat($project, '/res/', substring-after($path, concat($src, '/${project-name}/res/'))) }"/&gt;
+            )
+            let $differing :=
+                for $copy in $copies
+                let $same := try {
+                    if (util:binary-doc-available($copy/@source)) then util:binary-doc-available($copy/@target) and util:binary-doc($copy/@source) = util:binary-doc($copy/@target)
+                    else doc-available($copy/@target) and deep-equal(doc($copy/@source), doc($copy/@target))
+                } catch * { false() }
+                where not($same)
+                return string($copy/@target)
+            return
+                if (exists(($unreadable, $binary-as-xml, $duplicate-ids, $differing))) then
+                    error(xs:QName('check-xrx-live'), concat('damaged compile result. Unreadable: ', string-join($unreadable, ' '), '. Binary answering as XML: ', string-join($binary-as-xml, ' '), '. Compiled scripts twice: ', string-join($duplicate-ids, ' '), '. Copies differing from their source: ', string-join($differing, ' ')))
+                else concat('compiled collection checked: ', count($ids), ' compiled scripts and ', count($copies), ' copied files, no damage')
+        </exist-query>
+        <echo>${xrx-live-check}</echo>
     </target>
 
     <target name="deploy-my-modified-xrx" depends="exist-classpath">

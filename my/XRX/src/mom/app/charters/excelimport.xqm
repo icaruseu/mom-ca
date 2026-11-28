@@ -30,6 +30,8 @@ declare namespace xs="http://www.w3.org/2001/XMLSchema";
 
 import module namespace data="http://www.monasterium.net/NS/data"
     at "../data/data.xqm";
+import module namespace chimport="http://www.monasterium.net/NS/chimport"
+    at "chimport.xqm";
 import module namespace xrx="http://www.monasterium.net/NS/xrx"
     at "../xrx/xrx.xqm";
 import module namespace i18n="http://www.monasterium.net/NS/i18n"
@@ -41,8 +43,6 @@ import module namespace template="http://www.monasterium.net/NS/template"
 import module namespace assertion="http://www.monasterium.net/NS/assertion"
     at "../xrx/assertion.xqm";
 import module namespace excel="http://exist-db.org/xquery/excel";
-import module namespace conf="http://www.monasterium.net/NS/conf"
-    at "../xrx/conf.xqm";
 import module namespace metadata="http://www.monasterium.net/NS/metadata"
     at "../metadata/metadata.xqm";
 
@@ -77,13 +77,6 @@ declare variable $excelimport:xsl-add-namespace :=
     </xsl:stylesheet>;
 
 
-(: a file betterFORM received as upload, as a path below the web application :)
-declare function excelimport:upload-path($fileuri as xs:string?) as xs:string? {
-
-    if(matches($fileuri, '^/upload/[^/]+(/[^/]+)*$') and not(contains($fileuri, '..'))) then $fileuri
-    else ()
-};
-
 (: the workbook to read: an upload, or the most recent Excel import of the fond or collection named in the request :)
 declare function excelimport:workbook-url($uploadtype as xs:string?, $fileuri as xs:string?, $data as node()?) as xs:anyURI? {
 
@@ -95,20 +88,35 @@ declare function excelimport:workbook-url($uploadtype as xs:string?, $fileuri as
         if(empty($tokens) or (some $token in $tokens satisfies (contains($token, '/') or $token = ('', '.', '..')))) then ()
         else xs:anyURI(concat('xmldb:exist://', metadata:base-collection-path('charter', $tokens, 'import.util'), $tokens[last()], '.Excel.xls'))
     else
-        let $path := excelimport:upload-path($fileuri)
-        return
-        if(empty($path)) then () else xs:anyURI(concat('http://127.0.0.1:', conf:param('jetty-port'), $path))
+        chimport:upload-url($fileuri)
 };
 
 declare function excelimport:workbookinfo($url) {
 
-    try { excel:workbookinfo($url) } catch * { <excel:error>{$err:code} {$err:description}</excel:error> }
+    if(empty($url)) then <excel:error>File not found</excel:error>
+    else try { excel:workbookinfo($url) } catch * { <excel:error>{$err:code} {$err:description}</excel:error> }
+};
+
+(: empty without a workbook, which the excel functions require :)
+declare function excelimport:sheetinfo($url as xs:anyURI?, $sheetnum) {
+
+    for $workbook in $url return excel:sheetinfo($workbook, $sheetnum)
+};
+
+declare function excelimport:rowinfo($url as xs:anyURI?, $sheetnum, $rownum) {
+
+    for $workbook in $url return excel:rowinfo($workbook, $sheetnum, $rownum)
+};
+
+declare function excelimport:sheet($url as xs:anyURI?, $sheetnum, $rows, $cells) {
+
+    for $workbook in $url return excel:sheet($workbook, $sheetnum, $rows, $cells)
 };
 
 (: row numbers from a selection like "3-10, 12" :)
 declare function excelimport:chooserow($chooserow as xs:string) {
 
-    if(matches($chooserow, '^\s*\d+(\s*-\s*\d+)?(\s*,\s*\d+(\s*-\s*\d+)?)*\s*$')) then
+    if(matches($chooserow, '^\s*[0-9]+(\s*-\s*[0-9]+)?(\s*,\s*[0-9]+(\s*-\s*[0-9]+)?)*\s*$')) then
         for $part in tokenize($chooserow, ',')
         let $bounds := tokenize(normalize-space($part), '\s*-\s*')
         return
@@ -202,12 +210,12 @@ declare function excelimport:sheet2cei($sheet as element(excel:sheet), $rows as 
             <xrx:total>{ count($rows) + 1 }</xrx:total>
             <xrx:message></xrx:message>        
         </xrx:progress>
-        let $cache := cache:put($cacheid, $processid, $progress)
+        let $cache := cache:put('import-progress', concat($cacheid, ' ', $processid), $progress)
         return
         if($pos = $rows and $pos gt 1) then excelimport:row2cei($row-element, $sheet-labels)
         else()
     let $is-valid := if(exists($cei//report)) then false() else true()
-    let $clear-cache := cache:clear($cacheid)
+    let $clear-cache := cache:remove('import-progress', concat($cacheid, ' ', $processid))
     return
     
     if($is-valid) then <cei:cei>{ $cei }</cei:cei>

@@ -413,7 +413,7 @@ declare function charter:do-map($idno as xs:string, $mapper, $counter as xs:inte
     returns a sequence of cleaned charter idnos 
     as xs:string which can be used as a URL name
 :)
-declare function charter:map-idnos($idnos as element(cei:idno)+, $isId as xs:boolean?) as xs:string+ {
+declare function charter:map-idnos($idnos as element(cei:idno)*, $isId as xs:boolean?) as xs:string* {
 
     for $idno in $idnos
     let $mapped-idno :=
@@ -432,7 +432,7 @@ declare function charter:map-idnos($idnos as element(cei:idno)+, $isId as xs:boo
 (:
     helper function for charter import
 :)
-declare function charter:make-unique($idnos as xs:string+) {
+declare function charter:make-unique($idnos as xs:string*) {
 
     for $unique-idno at $pos in $idnos
     let $actual := $idnos[$pos]

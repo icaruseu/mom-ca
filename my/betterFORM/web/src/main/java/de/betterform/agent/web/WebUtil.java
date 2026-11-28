@@ -49,6 +49,8 @@ import java.util.*;
  */
 public class WebUtil {
     private static final Log LOGGER = LogFactory.getLog(WebUtil.class);
+    private static final Set<String> BODY_HEADERS = new HashSet<String>(Arrays.asList(
+            "content-type", "content-length", "content-encoding", "transfer-encoding"));
     public static final String HTML_CONTENT_TYPE = "text/html;charset=UTF-8";
     public static final String HTTP_SESSION_ID = "httpSessionId";
     public static final String EXISTDB_USER = "_eXist_xmldb_user";
@@ -278,6 +280,12 @@ public class WebUtil {
         Enumeration headerNames = request.getHeaderNames();
         while (headerNames.hasMoreElements()) {
             String headerName = (String) headerNames.nextElement();
+            // These describe the body of the browser's request, which may be
+            // an AJAX call when a session is reloaded from the cache. Copied
+            // into submissions, they would replace the submission body's own.
+            if (BODY_HEADERS.contains(headerName.toLowerCase(Locale.ROOT))) {
+                continue;
+            }
             httpHeaders.addHeader(headerName, request.getHeader(headerName));
             if (WebUtil.LOGGER.isDebugEnabled()) {
                 WebUtil.LOGGER.debug("keeping httpheader: " + headerName + " value: " + request.getHeader(headerName));

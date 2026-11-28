@@ -60,7 +60,7 @@
 		let $delete-path := concat(conf:param('xrx-user-atom-base-uri'), xmldb:encode($xrx:user-id), '/metadata.bookmark-notes/', $token-path)
 		let $test-path := concat(conf:param('xrx-user-db-base-uri'), xmldb:encode($xrx:user-id), '/metadata.bookmark-notes/', $token-path)
 		return
-		if(exists(doc(concat($test-path, '/', $resource))))then
+		if(exists(doc(data:uri(concat($test-path, '/', $resource)))))then
 		atom:DELETE($delete-path, $resource)
 		else()
 		else()

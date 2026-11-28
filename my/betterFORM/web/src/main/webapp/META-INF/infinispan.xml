@@ -29,19 +29,15 @@
         <!-- DEFAULT: <deadlockDetection enabled="false" spinDuration="100"/> -->
         <deadlockDetection enabled="true" spinDuration="1000"/>
         <!-- DEFAULT: <eviction maxEntries="-1" strategy="NONE" threadPolicy="DEFAULT"/> -->
-        <eviction maxEntries="50" strategy="LIRS"/>
-        <!-- DEFAULT: <expiration wakeUpInterval="1000" lifespan="-1" maxIdle="-1" reaperEnabled="true"/> -->
-        
-        <!-- DEFAULT: <persistence passivation="false"/> -->
-        <persistence passivation="true">
-            <!-- DEFAULT: <singleFile location="Infinispan-SingleFileCacheStore" maxKeysInMemory="-1" fetchPersistentState="false" preload="false" ignoreModifications="false" purgeOnStartup="false" shared="false"/> -->
-            <singleFile location="${java.io.tmpdir}/bfCache" maxEntries="-1">
-                <!--
-                    NOTE: Do NOT enable async for now, this will break betterFORM!
-                    DEFAULT: <async enabled="false" flushLockTimeout="1" modificationQueueSize="1024" shutdownTimeout="25000" threadPoolSize="1"/>
-                    DEFAULT: <singleton pushStateTimeout="10000" pushStateWhenCoordinator="true" enabled="false"/>                    
-                -->
-            </singleFile>
-        </persistence>
+        <!-- Sessions stay in memory only, because betterFORM can't rebuild many
+             forms from a stored session. A dropped session ends with its "session
+             expired" message instead. They expire with the HTTP session's 30
+             minutes of inactivity, and the bound keeps a burst of form pages
+             (about 2 to 3 MB each) from exhausting the heap. -->
+        <!-- The bounded map splits maxEntries over concurrencyLevel segments, each evicting on
+             its own, so one segment keeps all 200 in a single LRU order. -->
+        <locking concurrencyLevel="1"/>
+        <eviction maxEntries="200" strategy="LRU"/>
+        <expiration maxIdle="1800000" wakeUpInterval="60000"/>
     </namedCache>
 </infinispan>

@@ -75,7 +75,7 @@ declare function sqlimport:do($driverclass,
               <xrx:total>0</xrx:total>
               <xrx:message>Importing row { $rownum }...</xrx:message>        
             </xrx:progress>
-        let $cache := cache:put($cacheid, $processid, $progress)
+        let $cache := cache:put('import-progress', concat($cacheid, ' ', $processid), $progress)
         (: query the remote database :)
         let $sql := replace($sql-script, '%i%', xs:string($rownum))
         let $execute := sql:execute($sql-connection, $sql, true())
@@ -118,13 +118,13 @@ declare function sqlimport:do($driverclass,
         $result
     }
     catch * { 
-        let $rownum := cache:get($cacheid, $processid)//xrx:actual/text()
-        let $clear-cache := cache:clear($cacheid) 
+        let $rownum := cache:get('import-progress', concat($cacheid, ' ', $processid))//xrx:actual/text()
+        let $clear-cache := cache:remove('import-progress', concat($cacheid, ' ', $processid)) 
         return 
         <error>{ $rownum }</error> 
     }
     (: clear cache :)
-    let $clear-cache := cache:clear($cacheid)
+    let $clear-cache := cache:remove('import-progress', concat($cacheid, ' ', $processid))
     return
     $do
 };

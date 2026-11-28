@@ -42,6 +42,8 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
   </xrx:auth>
   <xrx:body>
 	  {
+	  (: the interface writes annotations only into the user's own data. Public annotation data changes through moderation. :)
+	  if($annotation:scope != 'private') then (response:set-status-code(403), xs:string('forbidden')) else
 	  (: get charter file and check for img :)
 	  let $charter-file   := collection($annotation:collection-base-path-charter)//atom:id[ends-with(., $annotation:charter)]/parent::atom:entry
 	  let $atom-tag-name  := conf:param('atom-tag-name')

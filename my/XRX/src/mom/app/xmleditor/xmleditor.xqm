@@ -168,14 +168,14 @@ declare function xmleditor:vocabularasjson($rdf as xs:string, $vocabular){
             let $getlang := substring($xrx:lang, 0,3)
             let $label := jsonx:string( if($vocabular//skos:Concept[@rdf:about=$rdf]/skos:prefLabel/@xml:lang= $getlang)
                                         then (
-                                        normalize-space($vocabular//skos:Concept[@rdf:about=$rdf]/skos:prefLabel[@xml:lang= $getlang]/text()))
-                                        else(normalize-space($vocabular//skos:Concept[@rdf:about=$rdf]/skos:prefLabel[1]/text()))
+                                        normalize-space(($vocabular//skos:Concept[@rdf:about=$rdf]/skos:prefLabel[@xml:lang= $getlang])[1]))
+                                        else(normalize-space(($vocabular//skos:Concept[@rdf:about=$rdf]/skos:prefLabel)[1]))
                                         )
             let $labelling := jsonx:pair(jsonx:string("label"), $label)
             let $objectcontent := for $g in $vocabular//skos:Concept[skos:broader/@rdf:resource = $rdf][child::skos:prefLabel]
                             let $newrdf := data($g/@rdf:about)
                             let $key := jsonx:string(substring-after(normalize-space($newrdf), '#'))
-                            let $value := if($g/skos:prefLabel/@xml:lang= $getlang) then normalize-space($g/skos:prefLabel[@xml:lang= $getlang]/text()) else(normalize-space($g/skos:prefLabel[1]/text()))
+                            let $value := if($g/skos:prefLabel/@xml:lang= $getlang) then normalize-space(($g/skos:prefLabel[@xml:lang= $getlang])[1]) else(normalize-space(($g/skos:prefLabel)[1]))
                             order by $g/@rdf:about
                             return 
                             if($g/skos:narrower | $vocabular//skos:broader[@rdf:resource = $newrdf]) then 

@@ -40,7 +40,7 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
     </xrx:variable>
     <xrx:variable>
       <xrx:name>$is-running</xrx:name>
-      <xrx:expression>not(empty(cache:get($cacheid, $processid)))</xrx:expression>
+      <xrx:expression>(: the ids come from the request, so they only form the key and never name the cache, which could be any other cache such as the password resets :) not(empty(cache:get('import-progress', concat($cacheid, ' ', $processid))))</xrx:expression>
     </xrx:variable>
   </xrx:variables>
   <xrx:init>
@@ -59,7 +59,7 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
   </xrx:auth>
   <xrx:body>
     {
-    if($is-running) then cache:get($cacheid, $processid)
+    if($is-running) then cache:get('import-progress', concat($cacheid, ' ', $processid))
     else
     <xrx:progress xmlns:xrx="http://www.monasterium.net/NS/xrx">
       <xrx:cacheid>{ $cacheid }</xrx:cacheid>

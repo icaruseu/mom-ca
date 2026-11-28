@@ -75,7 +75,7 @@ We expect VdU/VRET to be distributed in the future with a license more lenient t
     </style>
   </xrx:csss>
   <xrx:jss>
-    <script src="{ conf:param('request-root') }jquery/jquery.js" type="text/javascript"/>
+    <xrx:resource>tag:www.monasterium.net,2011:/xrx/resource/jquery/jquery</xrx:resource>
 
     <script src="{ conf:param('request-root') }jssaxparser/sax.js" type="text/javascript"/>
     <script src="{ conf:param('request-root') }jssaxparser/DefaultHandlers.js" type="text/javascript"/>

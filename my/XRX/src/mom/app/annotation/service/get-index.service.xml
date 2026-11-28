@@ -51,7 +51,7 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
 	  {
 	  (: get charter file and check for img :)
 	  let $charter-file   := collection($annotation:collection-base-path-charter)//atom:id[ends-with(., $annotation:charter)]/parent::atom:entry
-	  let $imgUrl         := substring-before(substring-after($data, 'imgUrl='), '?!;')
+	  let $imgUrl         := if(string($data) != '') then substring-before(substring-after($data, 'imgUrl='), '?!;') else ''
 	  let $search-img     := $charter-file//cei:graphic[@url = $imgUrl]
     
     (: get index of searched tag :)

@@ -13,7 +13,7 @@
         <backup-cron-trigger>0 0 4 * * ?</backup-cron-trigger>
         <!-- Lucene's index buffer in MB. eXist reads it only from conf.xml, so it cannot move to wrapper.local.conf. -->
         <lucene-buffer>256</lucene-buffer>
-        <!-- System account that runs eXist. Empty: eXist runs as the account that starts it. -->
+        <!-- System account that runs eXist. When empty, eXist runs as the account that starts it. -->
         <user/>
     </exist>
     <jetty>

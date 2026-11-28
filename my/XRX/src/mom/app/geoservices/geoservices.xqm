@@ -148,7 +148,7 @@ declare function geoservices:charter_results($clickedLocation, $locationsXml, $p
     let $startpos := ($pos - 1 )* $steps +1
 
 
-    let $results := $location/results/result/id
+    let $results := $location/results/result/id[normalize-space(.) != '']
     let $ids := subsequence($results, $startpos, $steps)
 
     let $charters := for $id in $ids

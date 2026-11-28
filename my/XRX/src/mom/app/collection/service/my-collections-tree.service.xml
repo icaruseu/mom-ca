@@ -57,7 +57,7 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
 	        jsonx:object(
 		        for $entry in $entries
 		        let $objectid := metadata:objectid($entry/atom:id/text())
-		        let $title := $entry//cei:titleStmt/cei:title/text()
+		        let $title := string(($entry//cei:titleStmt/cei:title)[1])
 		        order by $title
 		        return
 		        jsonx:pair(

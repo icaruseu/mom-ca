@@ -95,7 +95,7 @@ let $insert-svg       :=
                           let $exist-major-rect := $svg-file//*:rect[xs:integer(@width) gt xs:integer($width) or xs:integer(@height) gt xs:integer($height)]
                           return
                             if(empty($exist-major-rect))then
-                              update insert $rect-tag preceding $svg-file//*:image/*:rect[1]
+                              update insert $rect-tag preceding ($svg-file//*:rect)[1]
                             else
                               update insert $rect-tag following $exist-major-rect[last()]
 return

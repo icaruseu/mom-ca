@@ -60,7 +60,7 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
             let $collectionid := $tokens[last()]
             let $atomid := metadata:atomid('mycollection', $collectionid)
             let $entry := $user:db-base-collection//atom:id[.=$atomid]/parent::atom:entry
-            let $collection-name := $entry//cei:titleStmt/cei:title/text()
+            let $collection-name := string(($entry//cei:titleStmt/cei:title)[1])
             order by $collection-name
             return
             jsonx:pair(
@@ -68,7 +68,7 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
               jsonx:object(
                 jsonx:pair(
                   jsonx:string("title"),
-                  jsonx:string(concat($collection-name, ''))
+                  jsonx:string($collection-name)
                 )          
               )
             )

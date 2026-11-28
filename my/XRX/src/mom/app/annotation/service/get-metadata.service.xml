@@ -91,7 +91,7 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
            $return-value
       else
       let $collection-id     := request:get-parameter("collection", "0")
-      let $charter-file      := doc(concat(conf:param('data-db-base-uri'), 'metadata.charter.public/', $collection-id, '/', $annotation:charter, '.cei.xml'))//atom:entry
+      let $charter-file      := doc(data:uri(concat(conf:param('data-db-base-uri'), 'metadata.charter.public/', $collection-id, '/', $annotation:charter, '.cei.xml')))//atom:entry
       (: search for anno ID in facs attribut :)
       let $searched-tag      := $charter-file//cei:*[@facs = $annotation:zone-id]
       let $return-value      :=
