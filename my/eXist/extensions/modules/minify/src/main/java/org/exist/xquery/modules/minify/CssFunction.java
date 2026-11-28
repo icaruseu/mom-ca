@@ -41,8 +41,8 @@ public class CssFunction extends BasicFunction {
 		throws XPathException {
 
 		ValueSequence result = new ValueSequence();
-		String minified = "";
-		
+		StringBuilder minified = new StringBuilder();
+
 		try {
 			for (SequenceIterator i = args[0].iterate(); i.hasNext();) {
 				String css = i.nextItem().getStringValue();
@@ -50,13 +50,13 @@ public class CssFunction extends BasicFunction {
 				CssCompressor compressor = new CssCompressor(reader);
 				StringWriter writer = new StringWriter();
 				compressor.compress(writer, -1);
-				minified += writer.toString();
+				minified.append(writer.toString());
 			}
-			result.add(new StringValue(minified));
+			result.add(new StringValue(minified.toString()));
 		} catch (IOException e) {
 			e.printStackTrace();
 		}
-		
+
 		return result;
 	}
 }

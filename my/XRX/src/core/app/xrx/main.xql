@@ -182,7 +182,7 @@ declare function local:atom-write-allowed($atom-action as xs:string) as xs:boole
 
     let $feed := xmldb:decode($atom:feed)
     let $tokens := tokenize($feed, '/')[. != '']
-    let $feed-position := if($tokens[1] = 'xrx.htdoc' or starts-with($tokens[1], 'metadata.')) then 1 else ()
+    let $feed-position := if($tokens[1] = 'xrx.htdoc' or starts-with($tokens[1], 'metadata.', 'http://www.w3.org/2005/xpath-functions/collation/codepoint')) then 1 else ()
     let $collection := $tokens[$feed-position]
     let $metadata-manager := <xrx:rule><xrx:user/><xrx:role>metadata-manager</xrx:role></xrx:rule>
     return

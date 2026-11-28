@@ -57,12 +57,6 @@ public class JavascriptFunction extends BasicFunction {
 		ByteArrayInputStream bais = new ByteArrayInputStream(bytes);
 		InputStreamReader isr = new InputStreamReader(bais);
 		StringWriter writer = new StringWriter();
-		
-		try {
-			bytes = js.getBytes("UTF-8");
-		} catch (UnsupportedEncodingException e) {
-			e.printStackTrace();
-		}
 		try {
 			JavaScriptCompressor compressor = new JavaScriptCompressor(isr, new ErrorReporter(){
 

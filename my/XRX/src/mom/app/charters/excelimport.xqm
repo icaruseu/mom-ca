@@ -114,14 +114,17 @@ declare function excelimport:sheet($url as xs:anyURI?, $sheetnum, $rows, $cells)
 };
 
 (: row numbers from a selection like "3-10, 12" :)
+(: an .xls sheet has at most this many rows :)
+declare variable $excelimport:max-row := 65536;
+
 declare function excelimport:chooserow($chooserow as xs:string) {
 
     if(matches($chooserow, '^\s*[0-9]+(\s*-\s*[0-9]+)?(\s*,\s*[0-9]+(\s*-\s*[0-9]+)?)*\s*$')) then
         for $part in tokenize($chooserow, ',')
-        let $bounds := tokenize(normalize-space($part), '\s*-\s*')
+        let $bounds := for $bound in tokenize(normalize-space($part), '\s*-\s*') return min((xs:integer($bound), $excelimport:max-row))
         return
-        if(count($bounds) = 2) then xs:integer($bounds[1]) to xs:integer($bounds[2])
-        else xs:integer($bounds[1])
+        if(count($bounds) = 2) then $bounds[1] to $bounds[2]
+        else $bounds[1]
     else -1
 };
 

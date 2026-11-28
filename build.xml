@@ -755,11 +755,12 @@ else '
                     replace($unguarded, 'declare function local:query-execution-allowed', $begin || $guard-function || $end || 'declare function local:query-execution-allowed', 'q'),
                     "if ($exist:path eq '') then", $begin || $guard-branch || $end || "if ($exist:path eq '') then", 'q')
             return
-                if ($source eq '' or $patched eq $source) then ()
+                if ($source eq '') then ()
                 else if (contains($unguarded, 'local:login-required')) then
                     error(xs:QName('exide-guard'), 'eXide controller has a guard outside the MOM-CA markers, so the guard was not updated')
                 else if (count(tokenize($patched, 'local:login-required')) ne 3) then
                     error(xs:QName('exide-guard'), 'eXide controller does not match the expected structure, so the guard was not applied')
+                else if ($patched eq $source) then ()
                 else xmldb:store('/db/apps/eXide', 'controller.xql', $patched, 'application/xquery')
         </exist-query>
     </target>

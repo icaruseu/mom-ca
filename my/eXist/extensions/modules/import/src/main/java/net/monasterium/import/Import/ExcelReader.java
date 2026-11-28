@@ -90,7 +90,7 @@ public class ExcelReader extends AbstractReader
 					for(int numToken = 0; numToken < tokens.length; numToken++)
 					{
 						String label = tokens[numToken].trim();
-						if(label != "")
+						if(!label.isEmpty())
 						{
 							empty = false;
 							ch.startElement("", template, template, EMPTY_ATTR);
