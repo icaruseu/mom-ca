@@ -74,7 +74,7 @@ We expect VdU/VRET to be distributed in the future with a license more lenient t
     </xrx:variable>
     <xrx:variable>
       <xrx:name>$wcharter-preview:atom-feed</xrx:name>
-      <xrx:expression>substring-after($wcharter-preview:atom-id, conf:param('atom-tag-name'))</xrx:expression>
+      <xrx:expression>substring-after($wcharter-preview:atom-id, conf:param('atom-tag-name'), 'http://www.w3.org/2005/xpath-functions/collation/codepoint')</xrx:expression>
     </xrx:variable>
     <xrx:variable>
       <xrx:name>$wcharter-preview:tokens</xrx:name>
@@ -253,7 +253,7 @@ We expect VdU/VRET to be distributed in the future with a license more lenient t
           </div>
           )
           }
-          <a href="{ concat(conf:param('request-root'), substring-after($wcharter-preview:atom-id, 'charter/'), '/charter#print') }" target="_blank">
+          <a href="{ concat(conf:param('request-root'), substring-after($wcharter-preview:atom-id, 'charter/', 'http://www.w3.org/2005/xpath-functions/collation/codepoint'), '/charter#print') }" target="_blank">
             <xrx:i18n>
               <xrx:key>print</xrx:key>
               <xrx:default>Print</xrx:default>

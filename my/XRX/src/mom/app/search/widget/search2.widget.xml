@@ -604,11 +604,11 @@ div.inlinehead, div.greyinlinehead, div.light-green, div.light-green:visited{{
             (: fond info :)
             let $fond-atomid := metadata:atomid('fond', tokenize($key, ';'))
             let $fond-entry := metadata:base-collection('fond', tokenize($key, ';'), 'public')//atom:id[.=$fond-atomid]/parent::atom:entry
-            let $fond-key := substring-after($fond/@name/string(), ';')
+            let $fond-key := substring-after($fond/@name/string(), ';', 'http://www.w3.org/2005/xpath-functions/collation/codepoint')
             let $fond-name := $fond-entry//ead:c[@level='fonds']//ead:unittitle/text()
             
             (: archive info :)
-            let $archive-key := substring-before($fond/@name/string(), ';')
+            let $archive-key := substring-before($fond/@name/string(), ';', 'http://www.w3.org/2005/xpath-functions/collation/codepoint')
             let $archive-atomid := metadata:atomid('archive', $archive-key)
             let $archive-entry := metadata:base-collection('archive', $archive-key, 'public')//atom:id[.=$archive-atomid]/parent::atom:entry
             let $archive-name := $archive-entry//eag:autform/text()

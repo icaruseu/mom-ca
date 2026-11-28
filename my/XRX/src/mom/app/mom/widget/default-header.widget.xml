@@ -400,7 +400,7 @@ form span.lang {{
                 {
                 for $param in request:get-parameter-names()
                 return
-                if(not(starts-with($param, '_'))) then
+                if(not(starts-with($param, '_', 'http://www.w3.org/2005/xpath-functions/collation/codepoint'))) then
                 <input name="{ $param }" type="hidden" value="{ request:get-parameter($param, ()) }"/>
                 else()
                 }

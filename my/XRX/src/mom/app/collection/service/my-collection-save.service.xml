@@ -65,7 +65,7 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
     </xrx:variable>
     <xrx:variable>
       <xrx:name>$feed</xrx:name>
-      <xrx:expression>if($base-collection-path != '') then substring-after($base-collection-path, conf:param('atom-db-base-uri')) else ''</xrx:expression>
+      <xrx:expression>if($base-collection-path != '') then substring-after($base-collection-path, conf:param('atom-db-base-uri'), 'http://www.w3.org/2005/xpath-functions/collation/codepoint') else ''</xrx:expression>
     </xrx:variable> 
     <xrx:variable>
       <xrx:name>$data-content</xrx:name>

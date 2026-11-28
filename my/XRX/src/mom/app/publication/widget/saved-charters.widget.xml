@@ -169,7 +169,7 @@ right:220px;
           for $charter at $num in $saved-charters[position() = $startstop]
           
           (: init metadata database collections :)
-          let $tokens := tokenize(substring-after($charter, conf:param('atom-tag-name')), '/')
+          let $tokens := tokenize(substring-after($charter, conf:param('atom-tag-name'), 'http://www.w3.org/2005/xpath-functions/collation/codepoint'), '/')
 
           let $charter-context := 
             let $probably-collection-id := $tokens[3]

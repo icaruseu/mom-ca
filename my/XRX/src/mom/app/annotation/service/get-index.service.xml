@@ -50,8 +50,8 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
     <xrx:body>
 	  {
 	  (: get charter file and check for img :)
-	  let $charter-file   := collection($annotation:collection-base-path-charter)//atom:id[ends-with(., $annotation:charter)]/parent::atom:entry
-	  let $imgUrl         := if(string($data) != '') then substring-before(substring-after($data, 'imgUrl='), '?!;') else ''
+	  let $charter-file   := collection($annotation:collection-base-path-charter)//atom:id[($annotation:charter != '' and ends-with(., $annotation:charter, 'http://www.w3.org/2005/xpath-functions/collation/codepoint'))]/parent::atom:entry
+	  let $imgUrl         := if(string($data) != '') then substring-before(substring-after($data, 'imgUrl=', 'http://www.w3.org/2005/xpath-functions/collation/codepoint'), '?!;', 'http://www.w3.org/2005/xpath-functions/collation/codepoint') else ''
 	  let $search-img     := $charter-file//cei:graphic[@url = $imgUrl]
     
     (: get index of searched tag :)
@@ -60,7 +60,7 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
            count($charter-file//cei:zone[@id = $annotation:zone-id]/preceding-sibling::cei:zone) 
         else
           if(empty($search-img))then
-            let $short-img-name := substring-before($annotation:img-name, ".")
+            let $short-img-name := substring-before($annotation:img-name, ".", 'http://www.w3.org/2005/xpath-functions/collation/codepoint')
             let $search-fig     := $charter-file//cei:figure[@n = $short-img-name]
             return
               if(empty($search-fig))then

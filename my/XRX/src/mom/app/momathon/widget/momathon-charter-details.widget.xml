@@ -304,7 +304,7 @@ div.bookmark-icon{{
             </xrx:i18n>
           </a>
           <br/>
-          <a href="{ concat(conf:param('request-root'), substring-after($wcharter-preview:atom-id, 'charter/'), '/charter#print') }" target="_blank">
+          <a href="{ concat(conf:param('request-root'), substring-after($wcharter-preview:atom-id, 'charter/', 'http://www.w3.org/2005/xpath-functions/collation/codepoint'), '/charter#print') }" target="_blank">
             <xrx:i18n>
               <xrx:key>print</xrx:key>
               <xrx:default>Print</xrx:default>

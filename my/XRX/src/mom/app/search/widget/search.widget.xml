@@ -497,7 +497,7 @@ right:220px;
         for $charter at $num in $charters[ position() = $start to $stop ]
         
         let $atom-id := root($charter)//atom:id/text()
-        let $atom-feed := substring-after($atom-id, conf:param('atom-tag-name'))
+        let $atom-feed := substring-after($atom-id, conf:param('atom-tag-name'), 'http://www.w3.org/2005/xpath-functions/collation/codepoint')
         let $tokens := tokenize($atom-feed, '/')
 
     (: is charter bookmarked? :)

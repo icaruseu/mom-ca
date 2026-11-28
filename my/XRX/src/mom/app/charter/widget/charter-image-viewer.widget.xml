@@ -126,7 +126,7 @@ it leaves the active development stage.
        <xrx:name>$geordnet</xrx:name>
       <xrx:expression>(
       for $i in $wcharter-image-viewer:img-urls
-      let $teil := substring-before($i, '.jpg')
+      let $teil := substring-before($i, '.jpg', 'http://www.w3.org/2005/xpath-functions/collation/codepoint')
       order by $i ascending     
       return $i             
       )</xrx:expression>

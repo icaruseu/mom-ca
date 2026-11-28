@@ -87,7 +87,7 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
         let $rowinfo := excelimport:rowinfo($url, $sheetnum, $row-num)
         where $rowinfo/descendant-or-self::excel:error
         return
-        substring-before(substring-after($rowinfo//text(), "'"), "'")
+        substring-before(substring-after($rowinfo//text(), "'", 'http://www.w3.org/2005/xpath-functions/collation/codepoint'), "'", 'http://www.w3.org/2005/xpath-functions/collation/codepoint')
     
     return
     

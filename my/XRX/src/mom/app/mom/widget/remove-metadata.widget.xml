@@ -35,7 +35,7 @@ We expect VdU/VRET to be distributed in the future with a license more lenient t
     <!-- request context -->
     <xrx:variable>
       <xrx:name>$wremove-metadata:context</xrx:name>
-      <xrx:expression>substring-after($xrx:tokenized-uri[last()], '-')</xrx:expression>
+      <xrx:expression>substring-after($xrx:tokenized-uri[last()], '-', 'http://www.w3.org/2005/xpath-functions/collation/codepoint')</xrx:expression>
     </xrx:variable>
     <xrx:variable>
       <xrx:name>$wremove-metadata:archiveid</xrx:name>
@@ -117,15 +117,15 @@ We expect VdU/VRET to be distributed in the future with a license more lenient t
     </xrx:variable>
     <xrx:variable>
       <xrx:name>$wremove-metadata:released-charters</xrx:name>
-      <xrx:expression>$user:db-base-collection//xrx:saved[starts-with(./xrx:id/text(), $wremove-metadata:test-charter-atomid) and ./xrx:freigabe = 'yes']</xrx:expression>
+      <xrx:expression>$user:db-base-collection//xrx:saved[starts-with(./xrx:id/text(), $wremove-metadata:test-charter-atomid, 'http://www.w3.org/2005/xpath-functions/collation/codepoint') and ./xrx:freigabe = 'yes']</xrx:expression>
     </xrx:variable>
     <xrx:variable>
       <xrx:name>$wremove-metadata:saved-charters</xrx:name>
-      <xrx:expression>$user:db-base-collection//xrx:saved[starts-with(./xrx:id/text(), $wremove-metadata:test-charter-atomid) and ./xrx:freigabe = 'no']</xrx:expression>
+      <xrx:expression>$user:db-base-collection//xrx:saved[starts-with(./xrx:id/text(), $wremove-metadata:test-charter-atomid, 'http://www.w3.org/2005/xpath-functions/collation/codepoint') and ./xrx:freigabe = 'no']</xrx:expression>
     </xrx:variable>
     <xrx:variable>
       <xrx:name>$wremove-metadata:bookmarked-charters</xrx:name>
-      <xrx:expression>$user:db-base-collection//xrx:bookmark[starts-with(., $wremove-metadata:test-charter-atomid)]</xrx:expression>
+      <xrx:expression>$user:db-base-collection//xrx:bookmark[starts-with(., $wremove-metadata:test-charter-atomid, 'http://www.w3.org/2005/xpath-functions/collation/codepoint')]</xrx:expression>
     </xrx:variable>
     <!-- imported charters info -->
     <xrx:variable>

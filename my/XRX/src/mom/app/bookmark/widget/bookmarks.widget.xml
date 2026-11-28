@@ -137,7 +137,7 @@
 					return
 					
 					(: get charter context: collection or fond? :)
-					let $tokens := tokenize(substring-after($bookmarked-charter, conf:param('atom-tag-name')), '/')
+					let $tokens := tokenize(substring-after($bookmarked-charter, conf:param('atom-tag-name'), 'http://www.w3.org/2005/xpath-functions/collation/codepoint'), '/')
 					let $charter-context := 
 					let $probably-collection-id := $tokens[3]			
           (: decision if bookmark is set in a 'mycollection' or 'collection' :)

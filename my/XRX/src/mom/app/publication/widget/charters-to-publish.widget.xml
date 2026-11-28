@@ -218,7 +218,7 @@ right:220px;
 	      let $email := root($id-element)//xrx:email/text()
 	      	      
 	      (: initialize metadata collections :)
-	      let $tokens := tokenize(substring-after($atom-id, conf:param('atom-tag-name')), '/')
+	      let $tokens := tokenize(substring-after($atom-id, conf:param('atom-tag-name'), 'http://www.w3.org/2005/xpath-functions/collation/codepoint'), '/')
 	
 	      let $charter-context := 
 	        let $probably-collection-id := $tokens[3]

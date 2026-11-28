@@ -152,7 +152,7 @@ right:220px;
     (: Get Charter Atom-Tag :)
     let $atom-id := request:get-parameter('id', ''  )
         
-    let $tokens := tokenize(substring-after($atom-id, conf:param('atom-tag-name')), '/')
+    let $tokens := tokenize(substring-after($atom-id, conf:param('atom-tag-name'), 'http://www.w3.org/2005/xpath-functions/collation/codepoint'), '/')
     
     (: Just get Charter-Id from Token :)
     let $charter-id :=$tokens[last()]

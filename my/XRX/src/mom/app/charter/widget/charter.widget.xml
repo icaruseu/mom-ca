@@ -59,7 +59,7 @@ it leaves the active development stage.
     <xrx:variable>
       <xrx:name>$wcharter:default-url</xrx:name>
       <xrx:expression>
-        concat(conf:param('request-root'), substring-after($wcharter:atom-id, 'charter/'))
+        concat(conf:param('request-root'), substring-after($wcharter:atom-id, 'charter/', 'http://www.w3.org/2005/xpath-functions/collation/codepoint'))
       </xrx:expression>
     </xrx:variable>
     <!-- init metadata database collections -->
@@ -968,10 +968,10 @@ p#first {{
       <xrx:key>signature</xrx:key>
       <xrx:view>
         <div data-demoid="33f114f7-83e4-48b4-af9b-c2ba8ef8d59c">
-          <style type="text/css">@media print {{ @page {{ @top-left {{ content: "{ replace(string-join(('Monasterium.net', if($wcharter:context = 'fond') then ($charter:rarchiveid, $charter:rfondid) else $charter:rcollectionid), ' – '), '"', '\\"') }"; }} @bottom-center {{ content: "{ replace(concat(i18n:value('data-from-monasterium', $xrx:lang, 'Data from Monasterium.net'), ' – ', $xrx:http-request-root, substring-after($wcharter:atom-id, 'charter/'), '/charter'), '"', '\\"') }"; }} @bottom-right {{ content: counter(page); }} }} }}</style>
+          <style type="text/css">@media print {{ @page {{ @top-left {{ content: "{ replace(string-join(('Monasterium.net', if($wcharter:context = 'fond') then ($charter:rarchiveid, $charter:rfondid) else $charter:rcollectionid), ' – '), '"', '\\"') }"; }} @bottom-center {{ content: "{ replace(concat(i18n:value('data-from-monasterium', $xrx:lang, 'Data from Monasterium.net'), ' – ', $xrx:http-request-root, substring-after($wcharter:atom-id, 'charter/', 'http://www.w3.org/2005/xpath-functions/collation/codepoint'), '/charter'), '"', '\\"') }"; }} @bottom-right {{ content: counter(page); }} }} }}</style>
           <script type="text/javascript">if (window.location.hash === '#print') {{ window.addEventListener('load', function () {{ window.print(); }}); }}</script>
           {
-          if(starts-with($charter:rfondid,'MIB')) then
+          if(starts-with($charter:rfondid,'MIB', 'http://www.w3.org/2005/xpath-functions/collation/codepoint')) then
           (
           <div class="idno" data-demoid="6f6cc228-df0d-43ac-91c1-46c7a54a52e7" id="idno-num" style="float:left">
             {
@@ -1066,9 +1066,9 @@ p#first {{
            let $src := if ($urkunde//atom:link/@ref) then data($urkunde//atom:link/@ref) else()        
            let $interpretationstest := if ($src != '')then
            <div class="interpretation"><p><xrx:i18n><xrx:key>interpretation</xrx:key><xrx:default>This charter is an interpretation of</xrx:default></xrx:i18n> :<br/>{ for $i in $src
-           let $teil := substring-after($i, 'charter/')
+           let $teil := substring-after($i, 'charter/', 'http://www.w3.org/2005/xpath-functions/collation/codepoint')
            return
-           <span style="display:block"><a href="{concat(conf:param('request-root'), $teil, '/charter')}">{substring-after($teil, '/')}</a></span>
+           <span style="display:block"><a href="{concat(conf:param('request-root'), $teil, '/charter')}">{substring-after($teil, '/', 'http://www.w3.org/2005/xpath-functions/collation/codepoint')}</a></span>
            
            }</p></div>
 

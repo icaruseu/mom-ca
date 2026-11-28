@@ -65,7 +65,7 @@ We expect VdU/VRET to be distributed in the future with a license more lenient t
     </xrx:variable>
     <xrx:variable>
       <xrx:name>$wimport-charters:time</xrx:name>
-      <xrx:expression>let $time := $wimport-charters:info/xrx:time/text() return if (exists($time)) then replace(substring-before($time, '.'), 'T', ' ') else '2000-01-01 10:00'</xrx:expression>
+      <xrx:expression>let $time := $wimport-charters:info/xrx:time/text() return if (exists($time)) then replace(substring-before($time, '.', 'http://www.w3.org/2005/xpath-functions/collation/codepoint'), 'T', ' ') else '2000-01-01 10:00'</xrx:expression>
     </xrx:variable>
     <xrx:variable>
       <xrx:name>$wimport-charters:userid</xrx:name>

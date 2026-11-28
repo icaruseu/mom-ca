@@ -69,7 +69,7 @@ User: { user:firstname-name($xrx:user-id) } ({ $xrx:user-id })
     <xrx:rules>
       <xrx:or>
         <xrx:rule><xrx:user/><xrx:role>metadata-manager</xrx:role></xrx:rule>
-        <xrx:rule><xrx:user/><xrx:community>{ metadata:atomid('archive', tokenize(substring-after($url, conf:param('request-root')), '/')[1]) }</xrx:community></xrx:rule>
+        <xrx:rule><xrx:user/><xrx:community>{ metadata:atomid('archive', tokenize(substring-after($url, conf:param('request-root'), 'http://www.w3.org/2005/xpath-functions/collation/codepoint'), '/')[1]) }</xrx:community></xrx:rule>
       </xrx:or>
     </xrx:rules>
   </xrx:auth>

@@ -49,7 +49,7 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
     {
       let $my-collection-charter-delete := 
         for $objectid in $objectids
-        let $entry := user:home-collection($xrx:user-id)//atom:id[ends-with(., $objectid)]/parent::atom:entry
+        let $entry := user:home-collection($xrx:user-id)//atom:id[($objectid != '' and ends-with(., $objectid, 'http://www.w3.org/2005/xpath-functions/collation/codepoint'))]/parent::atom:entry
         let $atomid := $entry/atom:id/text()
         let $collection-name := util:collection-name($entry)
         let $document-name := util:document-name($entry)

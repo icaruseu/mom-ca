@@ -45,7 +45,7 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
     (: get metadata of cropped annotation :)
     let $collection          := request:get-parameter("collection", "0")
     let $charter-file        := if($annotation:scope="private")then
-                                   collection($annotation:collection-base-path-charter)//atom:id[ends-with(., $annotation:charter)]/parent::atom:entry
+                                   collection($annotation:collection-base-path-charter)//atom:id[($annotation:charter != '' and ends-with(., $annotation:charter, 'http://www.w3.org/2005/xpath-functions/collation/codepoint'))]/parent::atom:entry
                                 else
                                   doc(data:uri(concat(conf:param('data-db-base-uri'), 'metadata.charter.public/', $collection, '/', $annotation:charter, '.cei.xml')))//atom:entry
                                   

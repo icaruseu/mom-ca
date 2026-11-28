@@ -44,7 +44,7 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
     </xrx:variable>
     <xrx:variable>
       <xrx:name>$collection</xrx:name>
-      <xrx:expression>substring-after(util:collection-name($xrx:user-xml), conf:param('atom-db-base-uri'))</xrx:expression>
+      <xrx:expression>substring-after(util:collection-name($xrx:user-xml), conf:param('atom-db-base-uri'), 'http://www.w3.org/2005/xpath-functions/collation/codepoint')</xrx:expression>
     </xrx:variable>
     <xrx:variable>
       <xrx:name>$resource</xrx:name>

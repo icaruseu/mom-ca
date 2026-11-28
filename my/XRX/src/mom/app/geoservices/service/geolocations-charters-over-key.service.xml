@@ -55,7 +55,7 @@
         (: the map shows public charters only, so the path comes from the request but must lie below them :)
         let $public := metadata:base-collection-path('charter', 'public')
         let $locationXml :=
-            if(starts-with($collectionPath, $public) and not(tokenize($collectionPath, '/') = ('.', '..')) and not(contains($collectionPath, '%'))) then geoservices:get_charter_over_key($collectionPath)
+            if(starts-with($collectionPath, $public, 'http://www.w3.org/2005/xpath-functions/collation/codepoint') and not(tokenize($collectionPath, '/') = ('.', '..')) and not(contains($collectionPath, '%'))) then geoservices:get_charter_over_key($collectionPath)
             else ()
         let $json := geoservices:xmlToJsonForCharters($locationXml)
         let $setsessionattribute := session:set-attribute("_geoCharters", $locationXml)

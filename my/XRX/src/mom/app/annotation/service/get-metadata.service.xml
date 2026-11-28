@@ -46,7 +46,7 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
 	  
 	     if($annotation:scope = "private")then
        (: get charter file :)
-   	   let $charter-file   := collection($annotation:collection-base-path-charter)//atom:id[ends-with(., $annotation:charter)]/parent::atom:entry
+   	   let $charter-file   := collection($annotation:collection-base-path-charter)//atom:id[($annotation:charter != '' and ends-with(., $annotation:charter, 'http://www.w3.org/2005/xpath-functions/collation/codepoint'))]/parent::atom:entry
    	   let $atom-tag-name  := conf:param('atom-tag-name')
    	   let $charter-atomid := $charter-file/atom:id/text()
        let $collection-id  := charter:collectionid($charter-atomid, $atom-tag-name)

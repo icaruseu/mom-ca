@@ -101,10 +101,10 @@
                             <a href="{concat(conf:param('request-root'), $archive-id, '/' , $fond-id, '/fond') }">{ $fond-id }</a>
                         </div>
                         
-                        let $server := substring-before($xrx:localhost-request-base-url, conf:param('request-root'))
+                        let $server := substring-before($xrx:localhost-request-base-url, conf:param('request-root'), 'http://www.w3.org/2005/xpath-functions/collation/codepoint')
                         
                         (: This $get-uri is probably not used at all anywhere? Does not do harm at the moment. Remains of sloppy-style... :)
-                        let $get-uri := concat(substring-before(request:get-url(), conf:param('request-root')), conf:param('request-root'),'atom/GET',metadata:feed('fond', ($archive-id, $fond-id), 'public'),'/', $fond-id, '.ead.xml')
+                        let $get-uri := concat(substring-before(request:get-url(), conf:param('request-root'), 'http://www.w3.org/2005/xpath-functions/collation/codepoint'), conf:param('request-root'),'atom/GET',metadata:feed('fond', ($archive-id, $fond-id), 'public'),'/', $fond-id, '.ead.xml')
                   
                         
                         let $xrxe-editor := 

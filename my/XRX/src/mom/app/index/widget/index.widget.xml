@@ -37,7 +37,7 @@ We expect VdU/VRET to be distributed in the future with a license more lenient t
      </xrx:variable>   
      <xrx:variable>
        <xrx:name>$coll</xrx:name>
-       <xrx:expression>if(exists($index:personcollection/atom:entry/atom:id[ends-with(., concat('/', $voc))])) then ('person') else('controlledVocabulary')</xrx:expression>
+       <xrx:expression>if(exists($index:personcollection/atom:entry/atom:id[ends-with(., concat('/', $voc), 'http://www.w3.org/2005/xpath-functions/collation/codepoint')])) then ('person') else('controlledVocabulary')</xrx:expression>
      </xrx:variable>
      <xrx:variable>
       <xrx:name>$indexterm</xrx:name>
@@ -773,7 +773,7 @@ ul.namelist {{
           {
               if ($vocabulary/rdf:RDF/skos:Concept) then               
               for $g in $vocabulary/rdf:RDF/skos:Concept
-              let $rdfabout := substring-after(data($g/@rdf:about), '#')
+              let $rdfabout := substring-after(data($g/@rdf:about), '#', 'http://www.w3.org/2005/xpath-functions/collation/codepoint')
 
               let $label:= if ($g/prefLabel/@xml:lang= $sprache) then $g/prefLabel[@xml:lang= $sprache]/text() else($g/skos:prefLabel[1]/text())
               order by $label
@@ -797,7 +797,7 @@ ul.namelist {{
               return
               if ($parameter != '') then
               let $personenliste := $index:personcollection/atom:entry[contains(atom:id, $voc)]//tei:listPerson
-              let $eintrag := if($parameter != '' and $parameter != 'A-Z') then $personenliste/tei:person[starts-with(descendant::text()[normalize-space()][1], $parameter)] 
+              let $eintrag := if($parameter != '' and $parameter != 'A-Z') then $personenliste/tei:person[starts-with(descendant::text()[normalize-space()][1], $parameter, 'http://www.w3.org/2005/xpath-functions/collation/codepoint')] 
                               else if($parameter = 'A-Z') then $personenliste/tei:person
                               else()
 
@@ -810,10 +810,10 @@ ul.namelist {{
                 order by $person/descendant::text()[normalize-space()][1]
                 return
                 let $personid := data($person/@xml:id)
-                let $name := $person/tei:persName[1] (: show only first persName, [starts-with(., $parameter)] :)
+                let $name := $person/tei:persName[1] (: show only first persName, [starts-with(., $parameter, 'http://www.w3.org/2005/xpath-functions/collation/codepoint')] :)
                 let $place := if ($name/following-sibling::tei:occupation/tei:placeName[1]/text()) then $name/following-sibling::tei:occupation/tei:placeName[1]/text() 
                 else()
-                let $aufbereitung := if($place) then substring-before(serialize($place), ' ') else(concat(' (', $personid, ')'))
+                let $aufbereitung := if($place) then substring-before(serialize($place), ' ', 'http://www.w3.org/2005/xpath-functions/collation/codepoint') else(concat(' (', $personid, ')'))
                 let $inhalt := concat(string-join($name//text()/normalize-space(), ' '), ' ', $aufbereitung)
                 return                                      
                 <li class="list">                
