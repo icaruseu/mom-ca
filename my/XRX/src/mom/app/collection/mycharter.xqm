@@ -36,20 +36,23 @@ import module namespace atom="http://www.w3.org/2005/Atom"
     at "../data/atom.xqm";
 import module namespace charter="http://www.monasterium.net/NS/charter"
     at "../charter/charter.xqm";
+import module namespace metadata="http://www.monasterium.net/NS/metadata"
+    at "../metadata/metadata.xqm";
 
 
 declare function mycharter:is-shared-with($entry as element(atom:entry), $userid as xs:string) as xs:boolean {
 
-    (: <user base>/<home>/metadata.charter/<collection>/<id>.charter.xml has its share document at
-       <user base>/<home>/metadata.charter.share/<collection>/<id>.charter.share.xml :)
+    (: <user base>/<home>/metadata.charter/<collection>/ has its share documents in
+       <user base>/<home>/metadata.charter.share/<collection>/, named after the charter's
+       ID as the share service names them. A charter copied from a public one keeps the
+       public file name, so the file name doesn't lead to its share document. :)
     let $user-base := conf:param('xrx-user-db-base-uri')
     let $collection-name-charter := util:collection-name($entry)
     let $tokens := tokenize(substring-after($collection-name-charter, $user-base), '/')
-    let $document-name-charter := util:document-name($entry)
     return
-    if(starts-with($collection-name-charter, $user-base) and $tokens[2] = 'metadata.charter' and ends-with($document-name-charter, '.charter.xml')) then
+    if(starts-with($collection-name-charter, $user-base) and $tokens[2] = 'metadata.charter' and exists($entry/atom:id)) then
         let $collection-name-charter-shared := concat($user-base, string-join(($tokens[1], 'metadata.charter.share', subsequence($tokens, 3)), '/'))
-        let $document-name-charter-shared := replace($document-name-charter, '\.charter\.xml$', '.charter.share.xml')
+        let $document-name-charter-shared := metadata:entryname('charter.share', metadata:objectid($entry/atom:id/text()))
         let $document-share := doc(concat($collection-name-charter-shared, '/', $document-name-charter-shared))
         return
         count($document-share//xrx:userid[.=$userid]) gt 0
