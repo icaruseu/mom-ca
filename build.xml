@@ -111,6 +111,7 @@
     <property name="my-exist-core" value="${my-exist}/exist-core"/>
     <property name="my-exist-extensions-src" value="${my-exist}/extensions/modules"/>
     <property name="my-exist-lib" value="${my-exist}/lib"/>
+    <property name="my-exist-autodeploy" value="${my-exist}/autodeploy"/>
     <property name="my-exist-jetty" value="${my-exist}/tools/jetty"/>
     <property name="my-exist-src" value="${my-exist}/src"/>
     <property name="my-exist-webapp" value="${my-exist}/webapp"/>
@@ -492,6 +493,11 @@
 		
         <copy todir="${exist-home}/lib" overwrite="true">
             <fileset dir="${my-exist-lib}"/>
+        </copy>
+        <!-- eXist's build fetches the autodeploy packages from its package repository, which no longer
+             serves them in the form the build requests. With a copy present it skips the download. -->
+        <copy todir="${exist-home}/autodeploy" overwrite="true">
+            <fileset dir="${my-exist-autodeploy}"/>
         </copy>
 	<echo message="# build.properties"/>
         <keep-original file="${exist-home}/build.properties"/>
