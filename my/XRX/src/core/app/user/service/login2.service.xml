@@ -40,7 +40,7 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
 	  let $password := request:get-parameter('password', '')
 	  let $refer := 
 	    if(matches(request:get-parameter('refer', ''), 'protected-page')) then concat(conf:param('request-root'), 'my-archive')
-	    else if(matches(request:get-parameter('refer', ''), 'registration-successful')) then '/'
+	    else if(matches(request:get-parameter('refer', ''), 'registration-successful')) then concat(conf:param('request-root'), 'home')
 	    else user:site-path(request:get-parameter('refer', ''), conf:param('request-root'))
 	  let $old-user-exists := 
 	   collection(conf:param('old-user-db-base-uri'))/*:user[./*:username=$username]
