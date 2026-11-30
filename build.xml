@@ -546,6 +546,16 @@
     <target name="build-betterform">
         <log message="Compiling betterFORM"/>
         <ant antfile="build-XRX.xml" dir="${betterform-home}/XRX" target="update-betterFORM-exploded"/>
+        <!-- dojo's loader inserts each module's script before the first script of the page as it was
+             when dojo.js ran. Browser extensions insert and remove scripts of their own, so that one can
+             be gone, insertBefore throws, and betterFORM never starts. A missing one makes it append. -->
+        <property name="dojo-loader" value="${webinf-home}/classes/META-INF/resources/scripts/dojo/dojo.js"/>
+        <replace file="${dojo-loader}" token="insertPoint.insertBefore(node, sibling);" value="insertPoint.insertBefore(node, sibling.parentNode === insertPoint ? sibling : null);"/>
+        <fail message="The dojo loader patch did not apply to ${dojo-loader}.">
+            <condition>
+                <not><resourcecontains resource="${dojo-loader}" substring="sibling.parentNode === insertPoint ? sibling : null"/></not>
+            </condition>
+        </fail>
     </target>
 
     <target name="prepare-app">
