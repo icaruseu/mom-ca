@@ -291,10 +291,14 @@ declare function local:mode-embeddedwidget() {
 
 (:
     The ETag of a public charter page for anonymous visitors: the last change
-    of the charter, of its fond and archive or its collection, and of the
-    compiled page, plus the language and the date. A cache can then keep the
-    page and revalidate it with a lookup instead of a rendering. The previous
-    and next links and the vocabulary labels can be up to a day old.
+    of the charter, of its fond and archive or its collection, of the
+    controlled vocabularies and of the compiled page, plus the language and
+    the date. A cache can then keep the page and revalidate it with a lookup
+    instead of a rendering. Publishing imported charters updates the fond's or
+    collection's metadata, so the previous and next links follow at once.
+    Translated interface texts aren't part of it, because checking the
+    language catalogs would cost more than rendering, so a new translation
+    reaches cached charter pages only on the next day.
 :)
 declare function local:charter-etag($compiled-mainwidget as element()) as xs:string? {
 
@@ -310,9 +314,11 @@ declare function local:charter-etag($compiled-mainwidget as element()) as xs:str
         let $context-path := string-join($path-tokens[position() lt last()], '/')
         let $collection := concat($data, 'metadata.charter.public/', $context-path)
         let $resource := concat($path-tokens[last()], '.cei.xml')
-        let $context-collections :=
+        let $context-collections := (
             if(count($path-tokens) = 3) then (concat($data, 'metadata.fond.public/', $context-path), concat($data, 'metadata.archive.public/', $path-tokens[1]))
-            else (concat($data, 'metadata.collection.public/', $context-path), concat($data, 'metadata.mycollection.public/', $context-path))
+            else (concat($data, 'metadata.collection.public/', $context-path), concat($data, 'metadata.mycollection.public/', $context-path)),
+            concat($data, 'metadata.controlledVocabulary.public')
+        )
         return
         if(not(doc-available(concat($collection, '/', $resource)))) then ()
         else
