@@ -459,6 +459,11 @@
         <replace file="${betterform-home}/XRX/build-XRX.xml">
             <replacefilter token='file="${betterFORM.extension}/main/lib/betterform.jar" todir="${betterFORM.extension}/backup-libs"' value='file="${betterFORM.extension}/main/lib/betterform-exist-5.1-SNAPSHOT-20160615.jar" todir="${betterFORM.extension}/backup-libs"'/>
         </replace>
+        <!-- betterFORM's sources hold non-ASCII characters, and javac without an encoding uses the
+             platform's, which is ASCII in a shell without a UTF-8 locale. -->
+        <replaceregexp match="&lt;javac (?![^>]*encoding=)" replace='&lt;javac encoding="UTF-8" ' flags="g">
+            <fileset dir="${betterform-home}" includes="**/build*.xml"/>
+        </replaceregexp>
         <copy todir="${betterform-home}" overwrite="true">
             <fileset dir="${my-betterform-src}">
                 <include name="web/**"/>
