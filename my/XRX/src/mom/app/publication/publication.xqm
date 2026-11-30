@@ -34,6 +34,7 @@ import module namespace i18n="http://www.monasterium.net/NS/i18n" at "xmldb:exis
 declare namespace xf="http://www.w3.org/2002/xforms";
 declare namespace ev="http://www.w3.org/2001/xml-events";
 declare namespace xrx="http://www.monasterium.net/NS/xrx";
+declare namespace atom="http://www.w3.org/2005/Atom";
 declare namespace xhtml="http://www.w3.org/1999/xhtml";
 declare namespace bfc="http://betterform.sourceforge.net/xforms/controls";
 
@@ -110,6 +111,14 @@ declare function publication:build-url($atomid as xs:string) as xs:string? {
 
 declare function publication:is-saved($user-xml as element(xrx:user)*, $atomid as xs:string) as xs:boolean {
   exists($user-xml/xrx:storage/xrx:saved_list/xrx:saved[xrx:id=$atomid])
+};
+
+(: An entry in a user's saved list can outlive the saved copy it points to. :)
+declare function publication:with-saved-copy($ids as node()*) as node()* {
+    let $saved := metadata:base-collection('charter', 'saved')
+    for $id in $ids
+    where exists($saved//atom:id[. = $id])
+    return $id
 };
 
 declare function publication:saved-by-user($user-xml as element(xrx:user)*, $atomid as xs:string*) as xs:string? {
