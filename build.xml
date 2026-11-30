@@ -556,6 +556,9 @@
                 <not><resourcecontains resource="${dojo-loader}" substring="sibling.parentNode === insertPoint ? sibling : null"/></not>
             </condition>
         </fail>
+        <!-- Ant 1.10.12 on Linux leaves a file it edits in place readable only by its owner, and Jetty
+             may run as another account. -->
+        <chmod file="${dojo-loader}" perm="a+r"/>
     </target>
 
     <target name="prepare-app">
@@ -647,6 +650,9 @@
         <!-- The heap comes from wrapper.local.conf, because YAJSW would read this file's value if both set it. -->
         <replaceregexp file="${wrapper-home}/conf/wrapper.conf" byline="true" match="^wrapper\.java\.(initmemory|maxmemory)=.*$" replace=""/>
         <replaceregexp file="${wrapper-home}/conf/wrapper.conf" byline="true" match="^wrapper\.logfile\.loglevel=.*$" replace="wrapper.logfile.loglevel=INFO"/>
+        <!-- replaceregexp leaves the file readable only by its owner, as replace does in build-betterform,
+             but eXist reads it as its own account. -->
+        <chmod file="${wrapper-home}/conf/wrapper.conf" perm="a+r"/>
         <!-- A start after an unclean stop reindexes the whole database, which takes 20 to 25 minutes on live.
              A stop has to cover conf.xml's wait-before-shutdown (120 s) and the checkpoint, and end
              before systemd's stop limit of 5 minutes. -->
