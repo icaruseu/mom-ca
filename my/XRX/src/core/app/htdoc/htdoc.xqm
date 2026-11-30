@@ -138,13 +138,22 @@ declare function htdoc:process($htdoc-entry as element(atom:entry)*) as element(
     
     return
     
-    if($htdoc-entry) then
-	    htdoc:xhtml(
-	        <div>
-	            { util:parse-html(concat('<div>', $atom-content-element/text(), '</div>'))//BODY/child::node() }
-	        </div>
-	    )
+    if($htdoc-entry) then htdoc:html-fragment($atom-content-element/text())
 	else ()
+};
+
+(:
+    returns an xhtml:div with the content of the HTML in $html. Only the
+    body's content goes into the page: util:parse-html returns a whole
+    document, and a nested html element makes betterFORM render the page
+    a second time.
+:)
+declare function htdoc:html-fragment($html as xs:string*) as element() {
+    htdoc:xhtml(
+        <div>
+            { util:parse-html(concat('<div>', string-join($html, ''), '</div>'))//BODY/child::node() }
+        </div>
+    )
 };
 
 (:

@@ -375,7 +375,7 @@ it leaves the active development stage.
 					preface:preface($fond)
 					,
 					let $old-preface :=
-					util:parse-html(string-join($wcharters:metadata-charter-context-collection//cei:cei//cei:div[@type='preface']/text(),''))
+					htdoc:html-fragment($wcharters:metadata-charter-context-collection//cei:cei//cei:div[@type='preface']/text())
 					return
 					<div data-demoid="7195fe3b-82a1-45b6-8766-fd1b5b68d9a4">
 						<xrx:auth>
