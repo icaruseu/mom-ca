@@ -6,7 +6,7 @@
   <xsl:param name="xrx-live-db-base-collection-path"/>
 
   <!-- Forwards to servlets that web.xsl removes, and eXist's sample collections. -->
-  <xsl:template match="//exist:forward[@servlet='jnlp' or @servlet='milton' or @servlet='RestXqServlet' or @servlet='OAuthServlet' or @servlet='ScaleImageJAI' or @servlet='JMXServlet']"/>
+  <xsl:template match="//exist:forward[@servlet='milton' or @servlet='RestXqServlet' or @servlet='OAuthServlet' or @servlet='ScaleImageJAI' or @servlet='JMXServlet']"/>
   <xsl:template match="//exist:root[@pattern='/apps/library' or @pattern='/apps/tamboti' or @pattern='/solutions']"/>
 
   <xsl:template match="//exist:root[@pattern='.*'][@path='/']">

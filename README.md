@@ -17,7 +17,7 @@ MOM-CA is based on [eXist-db](http://exist-db.org), an XML database and applicat
 
 ### Prerequisites
 
-- Linux server with Java > JDK 6, ant and git installed
+- Linux server with Java 8 (JDK), ant and git installed
 
 ### Installation
 

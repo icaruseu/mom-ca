@@ -24,7 +24,7 @@
   <xsl:template match="//javaee:servlet[javaee:servlet-name='org.exist.xmlrpc.RpcServlet']/javaee:init-param[javaee:param-name='useDefaultUser']/javaee:param-value/text()">false</xsl:template>
 
   <!-- Servlets MOM-CA does not use. controller-config.xsl removes their forwards. -->
-  <xsl:template match="//javaee:servlet[javaee:servlet-name='JMXServlet' or javaee:servlet-name='milton' or javaee:servlet-name='RestXqServlet' or javaee:servlet-name='jnlp' or javaee:servlet-name='ScaleImageJAI' or javaee:servlet-name='OAuthServlet']"/>
+  <xsl:template match="//javaee:servlet[javaee:servlet-name='JMXServlet' or javaee:servlet-name='milton' or javaee:servlet-name='RestXqServlet' or javaee:servlet-name='ScaleImageJAI' or javaee:servlet-name='OAuthServlet']"/>
 
   <!-- betterFORM servlets MOM-CA does not use. XFormsPost runs posted XForms for anyone, which can
        read and write local files, FormsServlet lists form files, and inspector shows form state. -->
