@@ -31,6 +31,12 @@
     <xsl:attribute name="max">40</xsl:attribute>
   </xsl:template>
 
+  <!-- A compiled query holds the compiled modules of the whole app, several
+       megabytes, and eXist pools up to 64 copies of each query by default. -->
+  <xsl:template match="//query-pool/@max-stack-size">
+    <xsl:attribute name="max-stack-size">8</xsl:attribute>
+  </xsl:template>
+
   <xsl:template match="//module[@id='lucene-index']/@buffer">
     <xsl:attribute name="buffer">
       <xsl:value-of select="$lucene-buffer"/>
