@@ -579,6 +579,8 @@
         <mkdir dir="${jetty-home}/tmp"/>
     </target>
 
+    <!-- A running Jetty redeploys eXist when this target rewrites the webapp's context file, and
+         the restarted context fails. Run it only while eXist is stopped. -->
     <target name="configure-jetty">
         <log message="Configuring Jetty"/>
         <keep-original file="${jetty-home}/etc/jetty.xml"/>
@@ -663,12 +665,12 @@
              A stop has to cover conf.xml's wait-before-shutdown (120 s) and the checkpoint, and end
              before systemd's stop limit of 5 minutes. eXist reports its start to the wrapper on
              wrapper.port. Without it YAJSW takes the first free port from 15003 on, which an outbound
-             firewall rule for eXist's account can't follow. Without wrapper.umask YAJSW starts eXist
-             under wrapper.app.account with umask 0000, so every account could write the database
-             files eXist creates. -->
+             firewall rule for eXist's account can't follow. Without wrapper.java.umask YAJSW starts
+             eXist under wrapper.app.account with umask 0000, so every account could write the
+             database files eXist creates. wrapper.umask sets only the wrapper's own. -->
         <echo file="${wrapper-home}/conf/wrapper.conf" append="true">
 wrapper.port=15003
-wrapper.umask=0027
+wrapper.java.umask=0027
 wrapper.startup.timeout=1800
 wrapper.shutdown.timeout=240
 wrapper.ping.timeout=600
