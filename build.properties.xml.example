@@ -18,6 +18,5 @@
     </exist>
     <jetty>
         <port>8181</port>
-        <port-ssl>8444</port-ssl>
     </jetty>
 </XRX>

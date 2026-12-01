@@ -45,7 +45,6 @@
         </and>
     </condition>
     <property name="jetty-port" value="${XRX.jetty.port}"/>
-    <property name="jetty-port-ssl" value="${XRX.jetty.port-ssl}"/>
     <property name="project-name" value="${XRX.project-name}"/>
 
     <!-- Tool urls -->
@@ -589,10 +588,17 @@
         <xslt force="true" in="${jetty-home}/etc/jetty-http.xml.original" style="${build-scripts-home}/jetty-http.xsl" out="${jetty-home}/etc/jetty-http.xml">
             <param name="jetty-port" expression="${jetty-port}"/>
         </xslt>
-        <keep-original file="${jetty-home}/etc/jetty-ssl.xml"/>
-        <xslt force="true" in="${jetty-home}/etc/jetty-ssl.xml.original" style="${build-scripts-home}/jetty-ssl.xsl" out="${jetty-home}/etc/jetty-ssl.xml">
-            <param name="jetty-port-ssl" expression="${jetty-port-ssl}"/>
-        </xslt>
+        <!-- A web server in front of Jetty terminates HTTPS, so Jetty starts without its HTTPS connector. -->
+        <property name="jetty-configs" value="${jetty-home}/etc/standard.enabled-jetty-configs"/>
+        <keep-original file="${jetty-configs}"/>
+        <copy file="${jetty-configs}.original" tofile="${jetty-configs}" overwrite="true"/>
+        <replaceregexp file="${jetty-configs}" byline="true" match="^jetty-(ssl|ssl-context|https)\.xml$" replace=""/>
+        <chmod file="${jetty-configs}" perm="a+r"/>
+        <fail message="${jetty-configs} still enables Jetty's HTTPS connector.">
+            <condition>
+                <resourcecontains resource="${jetty-configs}" substring="jetty-ssl.xml"/>
+            </condition>
+        </fail>
         <keep-original file="${jetty-home}/etc/jetty-gzip.xml"/>
         <xslt force="true" in="${jetty-home}/etc/jetty-gzip.xml.original" style="${build-scripts-home}/jetty-gzip.xsl" out="${jetty-home}/etc/jetty-gzip.xml"/>
         <keep-original file="${jetty-home}/webapps/exist-webapp-context.xml"/>
@@ -657,9 +663,12 @@
              A stop has to cover conf.xml's wait-before-shutdown (120 s) and the checkpoint, and end
              before systemd's stop limit of 5 minutes. eXist reports its start to the wrapper on
              wrapper.port. Without it YAJSW takes the first free port from 15003 on, which an outbound
-             firewall rule for eXist's account can't follow. -->
+             firewall rule for eXist's account can't follow. Without wrapper.umask YAJSW starts eXist
+             under wrapper.app.account with umask 0000, so every account could write the database
+             files eXist creates. -->
         <echo file="${wrapper-home}/conf/wrapper.conf" append="true">
 wrapper.port=15003
+wrapper.umask=0027
 wrapper.startup.timeout=1800
 wrapper.shutdown.timeout=240
 wrapper.ping.timeout=600

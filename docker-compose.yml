@@ -7,7 +7,6 @@ services:
         BACKUP_TRIGGER: ${BACKUP_TRIGGER:-0 0 4 * * ?}
         CACHE_SIZE: ${CACHE_SIZE:-256}
         COLLECTION_CACHE: ${COLLECTION_CACHE:-256}
-        HTTPS_PORT: ${HTTPS_PORT:-8443}
         HTTP_PORT: ${HTTP_PORT:-8181}
         INIT_MEMORY: ${INIT_MEMORY:-256}
         LUCENE_BUFFER: ${LUCENE_BUFFER:-256}
@@ -22,7 +21,6 @@ services:
         SMTP_PORT: ${SMTP_PORT:-587}
         SMTP_TLS: ${SMTP_TLS:-on}
         SMTP_URL: ${SMTP_URL}
-        USE_SSL: ${USE_SSL:-false}
     environment:
         HTTP_PORT: ${HTTP_PORT:-8181}
     volumes:
@@ -30,7 +28,6 @@ services:
       - ./my:/opt/momca/mom.XRX/my
     ports: 
       - "${HTTP_PORT:-8181}:${HTTP_PORT:-8181}"
-      - "${HTTPS_PORT:-8443}:${HTTPS_PORT:-8443}"
     container_name: momca
     restart: always
     networks:

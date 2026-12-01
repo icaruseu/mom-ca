@@ -5,7 +5,6 @@
 # Address to listen on. Unset: all interfaces. On a server, keep 127.0.0.1, so
 # eXist is reachable only through the web server.
 #jetty.http.host=127.0.0.1
-#jetty.ssl.host=127.0.0.1
 
 # Thread pool and connection queue. Unset: Jetty's defaults (200 threads, queue 0).
 #jetty.threadPool.maxThreads=200

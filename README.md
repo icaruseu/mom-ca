@@ -52,7 +52,6 @@ It is possible to set various parameters that MOM-CA will use when building a do
 | BACKUP_TRIGGER    | 0 0 4 \* \* ? | no        | The definition for the backup trigger cronjob.              |
 | CACHE_SIZE        | 256           | no        | The eXist cache size in MB.                                 |
 | COLLECTION_CACHE  | 256           | no        | The eXist collection cache size in MB.                      |
-| HTTPS_PORT        | 8443          | no        | The HTTPS port the internal eXist Jetty server listens to.  |
 | HTTP_PORT         | 8181          | no        | The HTTP port the internal eXist Jetty server listens to.   |
 | INIT_MEMORY       | 256           | no        | The initial memory available to the database.               |
 | LUCENE_BUFFER     | 256           | no        | The eXist lucene buffer size.                               |
@@ -67,7 +66,6 @@ It is possible to set various parameters that MOM-CA will use when building a do
 | SMTP_PORT         | 587           | no        | The port of the smtp server.                                |
 | SMTP_TLS          | on            | no        | Whether the connection to the smtp server uses TLS (on or off). |
 | SMTP_URL          |               | no        | The url of the smtp server to send mails with.              |
-| USE_SSL           | false         | no        | Whether or not BetterFORM/eXist understands SSL connections |
 
 ### Building the image
 
@@ -95,15 +93,7 @@ Whenever the MOM-CA source code is changed, either by pulling changes and buildi
 
 ### Enable HTTPS
 
-If so desired, the docker can be used in combination with a router like [Traefik](https://docs.traefik.io/) to enable HTTPS connection. To do this, the `docker-compose.yml` file has to be modified or a `docker-compose.override.yml` has to be created next to the main compose file. In addition to the specific setup needed to serve the content from the MOM-CA container (Traefik needs specific *Labels* to create a configuration for the container) valid key files need to be mounted at a specific location of the container:
-
-- `[PATH_TO_CERTIFICATE.crt]:/opt/momca/ssl/certificate.crt:ro`
-- `[PATH_TO_PRIVATE_KEY.key]:/opt/momca/ssl/privatekey.key:ro`
-
-To enable the use of this files, the `USE_SSL` Environment parameter needs to be set to `true`.
-
-*Note: this certificates will be embedded into MOM-CA on each container start so if the certificate needs to be renewed the container needs to be restarted for the new certificate to be used.*
-
+MOM-CA's Jetty serves HTTP only. A router like [Traefik](https://docs.traefik.io/) in front of it terminates HTTPS. To do this, modify `docker-compose.yml` or create a `docker-compose.override.yml` next to the main compose file, with the labels Traefik needs to route to the container.
 
 The following shows a valid override file for MOM-CA using Traefik 2:
 
@@ -113,9 +103,6 @@ version: '3'
 services:
 
   momca:
-    volumes:
-      - /ssl/momca.example.com/certificate.crt:/opt/momca/ssl/certificate.crt:ro
-      - /ssl/momca.example.com/privatekey.key:/opt/momca/ssl/privatekey.key:ro
     networks:
       - traefik
     labels:
