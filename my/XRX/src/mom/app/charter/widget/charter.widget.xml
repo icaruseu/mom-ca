@@ -1415,28 +1415,8 @@ p#first {{
               { util:expand($wcharter:charter) }
               { charter:vocabularies($wcharter:charter) }
             </page>
-        (: the view depends on the widget, the language, the highlighted search
-           and the charter's last change, so all of them are in the key :)
-          let $cache-key := string-join((
-              $wcharter:atom-id,
-              $xrx:mainwidget/xrx:id/text(),
-              $xrx:lang,
-              $search:q,
-              for $charter in $wcharter:charter[1] return string(xmldb:last-modified(util:collection-name($charter), util:document-name($charter)))
-            ), ' ')
-          (: created here with its limit: cache:get and cache:put create a missing cache without one, and the widgets that inherit this view replace its variables :)
-          let $create := if(cache:names() = 'liveview') then () else cache:create('liveview', map { 'maximumSize': 1000 })
-          let $cachedContent := cache:get("liveview", $cache-key)
-          let $transform := 
-            if($cachedContent) then
-                $cachedContent
-            else
-                let $view := transform:transform($page, $wcharter:xsl, $wcharter:params)
-                let $stored := cache:put("liveview", $cache-key, $view)
-                return $view
-          
           return
-          i18n:translate-xml($transform)
+          i18n:translate-xml(transform:transform($page, $wcharter:xsl, $wcharter:params))
            
         }      
         <xrx:div>how-to-cite</xrx:div> 
