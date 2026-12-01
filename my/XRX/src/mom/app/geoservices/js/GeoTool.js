@@ -30,15 +30,9 @@ $.widget("ui.GeoTool",{
 	_createMap: function(){
 	    var self = this;
 
-		this.mainMapLayer = L.tileLayer('https://api.mapbox.com/styles/v1/{id}/tiles/{z}/{x}/{y}?access_token=pk.eyJ1IjoicHJvZG9tbyIsImEiOiJjbGpsYzN5eGkwbTdqM2ZzZDB1cXh2Njd3In0.ZFi87vLXYG4SazcRISET4w', {
-		    tileSize: 512,
-            zoomOffset: -1,
-            id: 'mapbox/streets-v11',
-    
-			maxZoom: 18,
-			attribution: 'Map data &copy; <a href="http://openstreetmap.org">OpenStreetMap</a> contributors, ' +
-				'<a href="http://creativecommons.org/licenses/by-sa/2.0/">CC-BY-SA</a>, ' +
-				'Imagery Â© <a href="http://mapbox.com">Mapbox</a>',
+		this.mainMapLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+			maxZoom: 19,
+			attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
 		});
 
 		var latlng = [];
