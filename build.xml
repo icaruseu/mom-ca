@@ -655,8 +655,11 @@
         <chmod file="${wrapper-home}/conf/wrapper.conf" perm="a+r"/>
         <!-- A start after an unclean stop reindexes the whole database, which takes 20 to 25 minutes on live.
              A stop has to cover conf.xml's wait-before-shutdown (120 s) and the checkpoint, and end
-             before systemd's stop limit of 5 minutes. -->
+             before systemd's stop limit of 5 minutes. eXist reports its start to the wrapper on
+             wrapper.port. Without it YAJSW takes the first free port from 15003 on, which an outbound
+             firewall rule for eXist's account can't follow. -->
         <echo file="${wrapper-home}/conf/wrapper.conf" append="true">
+wrapper.port=15003
 wrapper.startup.timeout=1800
 wrapper.shutdown.timeout=240
 wrapper.ping.timeout=600
