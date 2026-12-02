@@ -90,13 +90,21 @@ it leaves the active development stage.
       <xrx:expression>mycollection:linked-fond-charter-base-collection($wcharter:metadata-collection-collection)</xrx:expression>
     </xrx:variable>
     <xrx:variable>
-      <xrx:name>$wcharter:metadata-charter-collection</xrx:name>
+      <xrx:name>$wcharter:metadata-charter-collection-path</xrx:name>
       <xrx:expression>
         if($wcharter:context = 'fond') then
-          metadata:base-collection('charter', ($charter:rarchiveid, $charter:rfondid), 'public')
+          metadata:base-collection-path('charter', ($charter:rarchiveid, $charter:rfondid), 'public')
         else if(($wcharter:context = 'collection')or ($wcharter:context = 'mycollection')) then
-          metadata:base-collection('charter', $charter:rcollectionid, 'public')
-        else 
+          metadata:base-collection-path('charter', $charter:rcollectionid, 'public')
+        else ()
+      </xrx:expression>
+    </xrx:variable>
+    <xrx:variable>
+      <xrx:name>$wcharter:metadata-charter-collection</xrx:name>
+      <xrx:expression>
+        if(exists($wcharter:metadata-charter-collection-path)) then
+          collection($wcharter:metadata-charter-collection-path)
+        else
           $wcharter:linked-fond-charter-collection
       </xrx:expression>
     </xrx:variable>
@@ -239,20 +247,34 @@ it leaves the active development stage.
     </xrx:variable>
     <!-- the charter and its siblings -->
     <xrx:variable>
+      <xrx:name>$wcharter:ordered</xrx:name>
+      <xrx:expression>exists($wcharter:metadata-charter-collection-path) and $xrx:tokenized-uri[last()] = 'charter'</xrx:expression>
+    </xrx:variable>
+    <xrx:variable>
+      <xrx:name>$wcharter:order</xrx:name>
+      <xrx:expression>if($wcharter:ordered) then charter:public-order($wcharter:metadata-charter-collection-path, $wcharter:private-charter) else ()</xrx:expression>
+    </xrx:variable>
+    <xrx:variable>
       <xrx:name>$wcharter:charters</xrx:name>
-      <xrx:expression>charter:get-charter-list($wcharter:metadata-charter-collection, $xrx:tokenized-uri[last()], $xrx:user-xml)</xrx:expression>
+      <xrx:expression>if($wcharter:ordered) then () else charter:get-charter-list($wcharter:metadata-charter-collection, $xrx:tokenized-uri[last()], $xrx:user-xml)</xrx:expression>
     </xrx:variable>
     <xrx:variable>
       <xrx:name>$wcharter:count</xrx:name>
-      <xrx:expression>count($wcharter:charters)</xrx:expression>
-    </xrx:variable>
-    <xrx:variable>
-      <xrx:name>$wcharter:next-and-previous</xrx:name>
-      <xrx:expression>charter:next-and-previous($wcharter:charters, $wcharter:private-charter, $wcharter:count, $wcharter:atom-id, $xrx:tokenized-uri[last()])</xrx:expression>
+      <xrx:expression>if($wcharter:ordered) then count($wcharter:order) else count($wcharter:charters)</xrx:expression>
     </xrx:variable>
     <xrx:variable>
       <xrx:name>$wcharter:pos</xrx:name>
-      <xrx:expression>charter:position($wcharter:charters, $wcharter:private-charter, $xrx:user-xml, $wcharter:atom-id, $xrx:tokenized-uri[last()])</xrx:expression>
+      <xrx:expression>
+        if($wcharter:ordered) then index-of($wcharter:order, charter:relative-path($wcharter:metadata-charter-collection-path, $wcharter:private-charter))[1]
+        else charter:position($wcharter:charters, $wcharter:private-charter, $xrx:user-xml, $wcharter:atom-id, $xrx:tokenized-uri[last()])
+      </xrx:expression>
+    </xrx:variable>
+    <xrx:variable>
+      <xrx:name>$wcharter:next-and-previous</xrx:name>
+      <xrx:expression>
+        if($wcharter:ordered) then charter:order-neighbors($wcharter:order, $wcharter:metadata-charter-collection-path, $wcharter:pos)
+        else charter:next-and-previous($wcharter:charters, $wcharter:private-charter, $wcharter:count, $wcharter:atom-id, $xrx:tokenized-uri[last()])
+      </xrx:expression>
     </xrx:variable>
     <!-- back link to fond or collection -->
     <xrx:variable>

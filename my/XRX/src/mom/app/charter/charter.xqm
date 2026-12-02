@@ -291,6 +291,46 @@ declare function charter:get-charter-list($metadata-charter-collection as node()
     else()
 }; 
 
+(: Sorting every charter of a public fond or collection costs up to a
+   second per charter view in large fonds, so the order is kept in eXist's
+   cache for ten minutes. An entry is a single string, the time of its
+   computation followed by the charters' paths relative to the collection,
+   because a cached node or map keeps the query that built it in memory and
+   a sequence can keep one of its variables. All public charters take about
+   35 MB. A charter missing from the order, such as a new import, rebuilds
+   it. eXist's cache renews an entry's lifetime on every read, so the entry
+   carries its own computation time. :)
+declare function charter:public-order($collection-path as xs:string, $charter as element()) as xs:string* {
+    let $create := cache:create('charter-order', map { 'maximumSize': 3000, 'expireAfterAccess': 600000 })
+    let $lines := tokenize(string(cache:get('charter-order', $collection-path)), '&#10;')
+    let $order := subsequence($lines, 2)
+    return
+    if($lines[1] castable as xs:dateTime
+        and xs:dateTime($lines[1]) gt current-dateTime() - xs:dayTimeDuration('PT10M')
+        and charter:relative-path($collection-path, $charter) = $order) then $order
+    else
+        let $order :=
+            for $c in charter:get-charter-list(collection($collection-path), 'charter', ())
+            return charter:relative-path($collection-path, $c)
+        let $put := cache:put('charter-order', $collection-path, string-join((string(current-dateTime()), $order), '&#10;'))
+        return $order
+};
+
+declare function charter:relative-path($collection-path as xs:string, $charter as node()) as xs:string {
+    substring-after(document-uri(root($charter)), $collection-path)
+};
+
+(: the neighbors as charter:next-and-previous returns them :)
+declare function charter:order-neighbors($order as xs:string*, $collection-path as xs:string, $pos as xs:integer?) as element()* {
+    if(empty($pos)) then ()
+    else
+        for $path in (
+            if($pos = 1) then subsequence($order, 1, 2)
+            else if($pos = count($order)) then subsequence($order, $pos - 1, 2)
+            else ($order[$pos - 1], $order[$pos + 1]))
+        return doc(concat($collection-path, $path))//cei:text
+};
+
 declare function charter:next-and-previous($charters, $charter, $count as xs:integer, $atom-id as xs:string, $uri-token as xs:string) {
 
     (: navigating through a fond or a collection:)
