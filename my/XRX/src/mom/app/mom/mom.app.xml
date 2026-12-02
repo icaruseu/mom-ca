@@ -234,6 +234,11 @@
       <xrx:mode>service</xrx:mode>
       <xrx:atomid>tag:www.monasterium.net,2011:/mom/service/remove-metadata</xrx:atomid>
     </xrx:map>
+    <xrx:map>
+      <xrx:uripattern>/service/health$</xrx:uripattern>
+      <xrx:mode>service</xrx:mode>
+      <xrx:atomid>tag:www.monasterium.net,2011:/mom/service/health</xrx:atomid>
+    </xrx:map>
     <!-- widgets -->
     <xrx:map>
       <xrx:uripattern>/home$</xrx:uripattern>
