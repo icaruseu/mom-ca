@@ -37,6 +37,7 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
   <xrx:body>
 		{
 		let $remove := account:remove-user($xrx:user-id, $data//*:password/text())
+		let $logout := if($remove) then user:logout() else ()
 		return
 		if($remove) then
 		<xrx:response status="1">

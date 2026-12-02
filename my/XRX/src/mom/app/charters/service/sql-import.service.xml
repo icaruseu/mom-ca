@@ -108,19 +108,11 @@ along with VdU/VRET. If not, see http://www.gnu.org/licenses.
     </xrx:variable>
     <xrx:variable>
       <xrx:name>$filesystem-uri</xrx:name>
-      <xrx:expression>if($uploadtype = 'local') then concat(system:get-exist-home(), '/webapp', $fileuri) else concat($xrx:binary-data-home, metadata:base-collection-path('charter', $uri-tokens, 'import.util'), $chimport:SQL, '.jar')</xrx:expression>
+      <xrx:expression>if($uploadtype = 'local') then string-join(for $path in chimport:upload-path($fileuri) return concat(system:get-exist-home(), '/webapp', $path), '') else concat($xrx:binary-data-home, metadata:base-collection-path('charter', $uri-tokens, 'import.util'), $chimport:SQL, '.jar')</xrx:expression>
     </xrx:variable>
     <xrx:variable>
       <xrx:name>$driveruri</xrx:name>
       <xrx:expression>concat('jar:file:', $filesystem-uri, '!/')</xrx:expression>
-    </xrx:variable>
-    <xrx:variable>
-      <xrx:name>$driver-file</xrx:name>
-      <xrx:expression>system:as-user('admin', conf:param('dba-password'), file:read-binary($filesystem-uri))</xrx:expression>
-    </xrx:variable>
-    <xrx:variable>
-      <xrx:name>$driver-entryname</xrx:name>
-      <xrx:expression>concat($chimport:SQL, '.jar')</xrx:expression>
     </xrx:variable>
     <!-- import information -->
     <xrx:variable>
@@ -157,11 +149,31 @@ along with VdU/VRET. If not, see http://www.gnu.org/licenses.
   </xrx:variables>
   <xrx:init>
     <xrx:processor>
+      <xrx:longrunning>true</xrx:longrunning>
       <xrx:translateflag>true</xrx:translateflag>
     </xrx:processor>
   </xrx:init>
+  <xrx:auth>
+    <xrx:rules>
+      <xrx:or>
+        <xrx:rule><xrx:user/><xrx:role>metadata-manager</xrx:role></xrx:rule>
+        <xrx:rule><xrx:user/><xrx:community>{ metadata:atomid('archive', $archid) }</xrx:community></xrx:rule>
+      </xrx:or>
+    </xrx:rules>
+  </xrx:auth>
   <xrx:body>
     {
+    if($uploadtype = 'local' and $filesystem-uri = '') then
+    <xrx:response status="-1">
+      <xrx:message>
+        <xrx:i18n>
+          <xrx:key>file-not-found</xrx:key>
+          <xrx:default>File not found.</xrx:default>
+        </xrx:i18n>
+      </xrx:message>
+      <xrx:icon>{ conf:param('request-root') }dialog-warning.png</xrx:icon>
+    </xrx:response>
+    else
     let $do-import := 
       sqlimport:do(
         $driverclass, 

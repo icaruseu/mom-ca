@@ -40,5 +40,10 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
       <xrx:translateflag>false</xrx:translateflag>
     </xrx:processor>
   </xrx:init>
+  <xrx:auth>
+    <xrx:rules>
+      <xrx:rule><xrx:user/><xrx:dbgroup>dba</xrx:dbgroup></xrx:rule>
+    </xrx:rules>
+  </xrx:auth>
   <xrx:body>{ if($language != '') then catalog:add-language($language) else () }</xrx:body>
 </xrx:service>

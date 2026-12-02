@@ -38,6 +38,23 @@ import module namespace user="http://www.monasterium.net/NS/user"
     at "../user/user.xqm";
 import module namespace atom="http://www.w3.org/2005/Atom"
     at "../data/atom.xqm";
+import module namespace conf="http://www.monasterium.net/NS/conf"
+    at "../xrx/conf.xqm";
+
+(: the names of a user's role or community document: the encoded name, and the unencoded one under which older documents are stored :)
+declare function member:document-names($userid as xs:string, $object-type as xs:string) as xs:string* {
+
+    let $name := concat($userid, '.', $object-type, '.xml')
+    return
+    distinct-values((xmldb:encode($name), $name))
+};
+
+(: a user's role or community documents. Other documents in the home collection hold the user's own data, which must not grant anything. :)
+declare function member:documents($userid as xs:string, $object-type as xs:string) as document-node()* {
+
+    for $resource in member:document-names($userid, $object-type)
+    return doc(concat(user:home-collection-path($userid), '/', $resource))
+};
 (: 
     list of users with member specific permissions
 :)
@@ -48,32 +65,35 @@ declare function member:emails($memberid as xs:string, $unit as element()) as xs
         typeswitch($unit)
         
         case element(xrx:role) return
-            $user:db-base-collection//xrx:role[.=$memberid]
+            $user:db-base-collection/xrx:roles/xrx:role[.=$memberid]
         
         case element(xrx:community) return
-            $user:db-base-collection//xrx:community[.=$memberid]
+            $user:db-base-collection/xrx:communities/xrx:community[.=$memberid]
         
         default return ()
             
+    let $object-type := local-name($unit)
     let $emails := 
         for $element in $member-elements
         let $collection-name := util:collection-name($element)
-        let $tokens := tokenize($collection-name, '/')
-        let $email := xmldb:decode($tokens[last()])
+        let $email := xmldb:decode(tokenize($collection-name, '/')[last()])
+        where replace($collection-name, '/[^/]+$', '/') = conf:param('xrx-user-db-base-uri') and util:document-name($element) = member:document-names($email, $object-type)
         return
         $email
         
     return
     
-    $emails
+    distinct-values($emails)
 };
 (: update the user specific document :)
 declare function member:update($userid as xs:string, $document as element(), $entry-name as xs:string) {
 
-    atom:POST(
-        user:home-feed($userid),
-        $entry-name,
-        $document
-    )
-        
+    let $post := atom:POST(user:home-feed($userid), $entry-name, $document)
+    (: an older document under the unencoded name would grant what this one doesn't list :)
+    let $collection := user:home-collection-path($userid)
+    let $older := xmldb:decode($entry-name)
+    return
+    if ($older ne $entry-name and doc-available(concat($collection, '/', $older))) then
+        system:as-user('admin', conf:param('dba-password'), xmldb:remove($collection, $older))
+    else ()
 };

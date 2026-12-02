@@ -559,8 +559,9 @@ it leaves the active development stage.
 		  </div>
 	  </div>
 
-<script type="text/javascript">jQuery(document).ready(function(){{ 
- $("#leftFrame").collectionIndexSearch({{ requestRoot:"{conf:param('request-root')}", collectionId:"{$collectionId}", termsearch:'{session:get-attribute("_collectionSearchAsJson")}', collectionType:"{$collectionType}", fondId:"{$fondId}" }}); }});</script>
+<div id="register-termsearch" style="display:none">{session:get-attribute("_collectionSearchAsJson")}</div>
+<script type="text/javascript">jQuery(document).ready(function(){{
+ $("#leftFrame").collectionIndexSearch({{ requestRoot:"{conf:param('request-root')}", collectionId:"{$collectionId}", termsearch:jQuery("#register-termsearch").text(), collectionType:"{$collectionType}", fondId:"{$fondId}" }}); }});</script>
 
   </xrx:view>
 </xrx:widget>

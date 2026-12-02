@@ -158,15 +158,15 @@ We expect VdU/VRET to be distributed in the future with a license more lenient t
       <xf:instance id="iimport-response">
         <xrx:response status=""/>
       </xf:instance>
-      <xf:submission action="{ conf:param('request-root') }service/vdu-upload-ead2cei" id="supload-cei" instance="iupload-response" method="post" replace="instance">
+      <xf:submission action="{ $xrx:localhost-request-base-url }service/vdu-upload-ead2cei" id="supload-cei" instance="iupload-response" method="post" replace="instance">
         <xf:action ev:event="xforms-submit-done">
           <xf:message level="ephemeral">Upload completed!</xf:message>
           <xf:insert nodeset="fileuri" origin="instance('iupload-response')//*:trans-data"/>
           <xf:insert nodeset="fileuri" origin="instance('iupload-response')//*:fond-infos"/>
         </xf:action>
       </xf:submission>
-      <xf:submission action="{ conf:param('request-root') }service/vdu-xml-validate" id="svalidate" instance="ivalidation-response" method="post" ref="instance('iupload-response')" replace="instance"/>
-      <xf:submission action="{ conf:param('request-root') }service/vdu-xml-import" id="simport" instance="iimport-response" method="post" replace="instance">
+      <xf:submission action="{ $xrx:localhost-request-base-url }service/vdu-xml-validate?archid={ $xrx:tokenized-uri[1] }" id="svalidate" instance="ivalidation-response" method="post" ref="instance('iupload-response')" replace="instance"/>
+      <xf:submission action="{ $xrx:localhost-request-base-url }service/vdu-xml-import" id="simport" instance="iimport-response" method="post" replace="instance">
         <xf:action ev:event="xforms-submit-error">
           <xf:message level="ephemeral">ERROR</xf:message>
         </xf:action>

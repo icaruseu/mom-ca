@@ -65,55 +65,33 @@ declare function collectionsearch:createResults($collection, $collection_id, $no
         <results>
             {
                 (:for all charters in collection with the node == $node_name:)
-                let $nodes := util:eval(concat('$collection//cei:text//',$node_name))
-                for $entries in distinct-values($nodes/normalize-space())
-                    order by $entries
-                    return
-                (:When $first_character == "All", don't test if the first character of node/text() == $first_character,
-                  save content of node and count nodes with same content and save result:)
-                if($first_character = "All") then
-                    if(string($entries) eq "") then()
-                    else(
-                        <result>
-                            <term>{$entries}</term>
-                            <count>{count($nodes[. eq $entries])}</count>
-                            <charters>
-                                {
-                                    (: for all nodes with the same content save ids of charters and @key and @reg values. :)
-                                    for $entry in $nodes[. eq $entries]
-                                    return <charter>
-                                        <key>{$entry/@key/string()}</key>
-                                        <reg>{$entry/@reg/string()}</reg>
-                                        <id>{root($entry)//atom:id/text()}</id>
-                                    </charter>
-                                }
-                            </charters>
-                        </result>
-                    )
-                else(
-                    (:same as befor but this time the first character of node/text() must match $first_character:)
-                    if(string($entries) eq "") then()
-                    else(
-                        if(starts-with(upper-case(string($entries)), $first_character) ) then(
-                            <result>
-                                <term>{string($entries)}</term>
-                                <count>{count($nodes[. eq $entries])}</count>
-                                <charters>
-                                    {
-                                        for $entry in $nodes[. eq $entries]
-                                        return <charter>
-                                            <key>{$entry/@key/string()}</key>
-                                            <reg>{$entry/@reg/string()}</reg>
-                                            <id>{root($entry)//atom:id/text()}</id>
-
-                                        </charter>
-                                    }
-                                </charters>
-                            </result>
-                        )
-                        else()
-                    )
-                )
+                (: evaluated so that the element index serves the name test, which a name comparison can't
+                   use; the pattern admits nothing but an element name, so no code can come from the request :)
+                let $nodes :=
+                    if(matches($node_name, '^cei:[A-Za-z][A-Za-z0-9]*$')) then util:eval(concat('$collection//cei:text//', $node_name))
+                    else ()
+                (: every term with "All", otherwise the terms starting with $first_character :)
+                for $node in $nodes
+                let $term := normalize-space($node)
+                where $term ne "" and ($first_character = "All" or starts-with(upper-case($term), $first_character))
+                group by $term
+                order by $term
+                return
+                    <result>
+                        <term>{$term}</term>
+                        <count>{count($node)}</count>
+                        <charters>
+                            {
+                                (: for all nodes with the same content save ids of charters and @key and @reg values. :)
+                                for $entry in $node
+                                return <charter>
+                                    <key>{$entry/@key/string()}</key>
+                                    <reg>{$entry/@reg/string()}</reg>
+                                    <id>{root($entry)//atom:id/text()}</id>
+                                </charter>
+                            }
+                        </charters>
+                    </result>
             }
         </results>
     </search>

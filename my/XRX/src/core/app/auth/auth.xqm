@@ -26,10 +26,8 @@ module namespace auth="http://www.monasterium.net/NS/auth";
 
 declare namespace xrx="http://www.monasterium.net/NS/xrx";
 
-import module namespace conf="http://www.monasterium.net/NS/conf"
-    at "../xrx/conf.xqm";
-import module namespace user="http://www.monasterium.net/NS/user"
-    at "../user/user.xqm";
+import module namespace member="http://www.monasterium.net/NS/member"
+    at "member.xqm";
     
 (:
     the auth processing main function
@@ -126,7 +124,9 @@ declare function auth:matches($rule as element(xrx:rule)) as xs:boolean {
         else $rule/xrx:*[2]
     let $matches :=
     typeswitch($unit)
-    
+
+    case element(xrx:anyone) return true()
+
     (:
         Do we auth against a DB group?
         For auth unit 'dbgroup' there are only 
@@ -138,10 +138,10 @@ declare function auth:matches($rule as element(xrx:rule)) as xs:boolean {
     :)
     case element(xrx:dbgroup) return
     
-        let $user-db-groups := 
-            if(xmldb:get-current-user() != 'guest') then 
-                system:as-user('admin', conf:param('dba-password'), xmldb:get-user-groups(xmldb:get-current-user())) 
-            else 
+        let $user-db-groups :=
+            if(xmldb:get-current-user() != 'guest') then
+                sm:id()//sm:real/sm:groups/sm:group/string()
+            else
                 ()
         let $match := 
             for $user-dbgroup in $user-db-groups
@@ -153,9 +153,11 @@ declare function auth:matches($rule as element(xrx:rule)) as xs:boolean {
         else false()
     
     (: Do we authenticate against a role? :)
+    (: an empty unit, as a rule builds for an object without archive, never matches :)
     case element(xrx:role) return
     
-        let $user-roles := user:home-collection(xmldb:get-current-user())//xrx:role
+        if(normalize-space($unit) = '') then false() else
+        let $user-roles := member:documents(xmldb:get-current-user(), 'role')/xrx:roles/xrx:role
         let $match := 
             for $user-role in $user-roles
             return
@@ -168,7 +170,8 @@ declare function auth:matches($rule as element(xrx:rule)) as xs:boolean {
     (: Do we authenticate against a community? :)
     case element(xrx:community) return
     
-        let $user-communities := user:home-collection(xmldb:get-current-user())//xrx:community
+        if(normalize-space($unit) = '') then false() else
+        let $user-communities := member:documents(xmldb:get-current-user(), 'community')/xrx:communities/xrx:community
         let $match := 
             for $user-community in $user-communities
             return

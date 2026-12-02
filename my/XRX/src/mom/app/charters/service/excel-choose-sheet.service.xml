@@ -36,7 +36,7 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
     </xrx:variable>
     <xrx:variable>
       <xrx:name>$fileuri</xrx:name>
-      <xrx:expression>xmldb:decode($data//*:fileuri/text())</xrx:expression>
+      <xrx:expression>if($data//*:fileuri/text()) then xmldb:decode($data//*:fileuri/text()) else ''</xrx:expression>
     </xrx:variable>
     <xrx:variable>
       <xrx:name>$uploadtype</xrx:name>
@@ -44,17 +44,37 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
     </xrx:variable>
     <xrx:variable>
       <xrx:name>$url</xrx:name>
-      <xrx:expression>if($uploadtype = 'recent') then xs:anyURI($fileuri) else xs:anyURI(concat('http://localhost:', conf:param('jetty-port'), $fileuri))</xrx:expression>
+      <xrx:expression>excelimport:workbook-url($uploadtype, $fileuri, $data)</xrx:expression>
     </xrx:variable>
   </xrx:variables>
   <xrx:init>
    <xrx:processor>
+     <xrx:longrunning>true</xrx:longrunning>
      <xrx:translateflag>true</xrx:translateflag>
    </xrx:processor>
   </xrx:init>
+  <xrx:auth>
+    <xrx:rules>
+      <xrx:or>
+        <xrx:rule><xrx:user/><xrx:role>metadata-manager</xrx:role></xrx:rule>
+        <xrx:rule><xrx:user/><xrx:community>{ metadata:atomid('archive', if($data//*:context = 'fond') then $data//*:archid/text() else '') }</xrx:community></xrx:rule>
+      </xrx:or>
+    </xrx:rules>
+  </xrx:auth>
   <xrx:body>
     {
-    let $sheetinfo := excel:sheetinfo($url, $sheetnum)
+    if(empty($url)) then
+    <xrx:response status="-1">
+      <xrx:message>
+        <xrx:i18n>
+          <xrx:key>file-not-found</xrx:key>
+          <xrx:default>File not found.</xrx:default>
+        </xrx:i18n>
+      </xrx:message>
+      <xrx:icon>{ conf:param('request-root') }dialog-warning.png</xrx:icon>
+    </xrx:response>
+    else
+    let $sheetinfo := excelimport:sheetinfo($url, $sheetnum)
     let $firstrownum-exists := $sheetinfo//excel:firstrownum/@num
     let $lastrownum-exists := $sheetinfo//excel:lastrownum/@num
     let $firstrownum := 
@@ -64,10 +84,10 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
     let $numcharters := $lastrownum - $firstrownum + 1
     let $empty-rows := 
       for $row-num in $firstrownum to $lastrownum
-        let $rowinfo := excel:rowinfo($url, $sheetnum, $row-num)
+        let $rowinfo := excelimport:rowinfo($url, $sheetnum, $row-num)
         where $rowinfo/descendant-or-self::excel:error
         return
-        substring-before(substring-after($rowinfo//text(), "'"), "'")
+        substring-before(substring-after($rowinfo//text(), "'", 'http://www.w3.org/2005/xpath-functions/collation/codepoint'), "'", 'http://www.w3.org/2005/xpath-functions/collation/codepoint')
     
     return
     

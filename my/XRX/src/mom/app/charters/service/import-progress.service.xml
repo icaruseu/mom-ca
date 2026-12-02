@@ -40,7 +40,7 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
     </xrx:variable>
     <xrx:variable>
       <xrx:name>$is-running</xrx:name>
-      <xrx:expression>not(empty(cache:get($cacheid, $processid)))</xrx:expression>
+      <xrx:expression>(: the ids come from the request, so they only form the key and never name the cache, which could be any other cache such as the password resets :) not(empty(cache:get('import-progress', concat($cacheid, ' ', $processid))))</xrx:expression>
     </xrx:variable>
   </xrx:variables>
   <xrx:init>
@@ -49,9 +49,17 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
      <xrx:serializeas>method=json media-type=text/javascript</xrx:serializeas>
    </xrx:processor>
   </xrx:init>
+  <xrx:auth>
+    <xrx:rules>
+      <xrx:or>
+        <xrx:rule><xrx:user/><xrx:role>metadata-manager</xrx:role></xrx:rule>
+        <xrx:rule><xrx:user/><xrx:community>{ metadata:atomid('archive', let $t := tokenize(substring-after($cacheid, '/cache/', 'http://www.w3.org/2005/xpath-functions/collation/codepoint'), '/') return if(count($t) = 3) then $t[1] else '') }</xrx:community></xrx:rule>
+      </xrx:or>
+    </xrx:rules>
+  </xrx:auth>
   <xrx:body>
     {
-    if($is-running) then cache:get($cacheid, $processid)
+    if($is-running) then cache:get('import-progress', concat($cacheid, ' ', $processid))
     else
     <xrx:progress xmlns:xrx="http://www.monasterium.net/NS/xrx">
       <xrx:cacheid>{ $cacheid }</xrx:cacheid>

@@ -49,6 +49,11 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
      <xrx:serializeas>media-type=text/xml omit-xml-declaration=no indent=no</xrx:serializeas>
    </xrx:processor>
   </xrx:init>
+  <xrx:auth>
+    <xrx:rules>
+      <xrx:rule><xrx:user/><xrx:dbgroup>atom</xrx:dbgroup></xrx:rule>
+    </xrx:rules>
+  </xrx:auth>
   <xrx:body>
     <cei:cei xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
       xsi:schemaLocation="http://www.monasterium.net/NS/cei https://raw.githubusercontent.com/icaruseu/mom-ca/master/my/XRX/src/mom/app/cei/xsd/cei.xsd"

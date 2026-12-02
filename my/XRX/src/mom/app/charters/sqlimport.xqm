@@ -36,6 +36,8 @@ import module namespace atom="http://www.w3.org/2005/Atom"
     at "../atom/atom.xqm";
 import module namespace charter="http://www.monasterium.net/NS/charter"
     at "../charter/charter.xqm";
+import module namespace chimport="http://www.monasterium.net/NS/chimport"
+    at "../charters/chimport.xqm";
 
 (:~
   readout a database row by row, transform the row
@@ -73,14 +75,14 @@ declare function sqlimport:do($driverclass,
               <xrx:total>0</xrx:total>
               <xrx:message>Importing row { $rownum }...</xrx:message>        
             </xrx:progress>
-        let $cache := cache:put($cacheid, $processid, $progress)
+        let $cache := cache:put('import-progress', concat($cacheid, ' ', $processid), $progress)
         (: query the remote database :)
         let $sql := replace($sql-script, '%i%', xs:string($rownum))
         let $execute := sql:execute($sql-connection, $sql, true())
         let $result := sqlimport:transform($execute)
         
         (: transform the queried XML result into CEI :)
-        let $data-transformed := transform:transform($result, $stylesheet, ())
+        let $data-transformed := chimport:transform($result, $stylesheet)
         
         
         (: validate CEI :)
@@ -116,13 +118,13 @@ declare function sqlimport:do($driverclass,
         $result
     }
     catch * { 
-        let $rownum := cache:get($cacheid, $processid)//xrx:actual/text()
-        let $clear-cache := cache:clear($cacheid) 
+        let $rownum := cache:get('import-progress', concat($cacheid, ' ', $processid))//xrx:actual/text()
+        let $clear-cache := cache:remove('import-progress', concat($cacheid, ' ', $processid)) 
         return 
         <error>{ $rownum }</error> 
     }
     (: clear cache :)
-    let $clear-cache := cache:clear($cacheid)
+    let $clear-cache := cache:remove('import-progress', concat($cacheid, ' ', $processid))
     return
     $do
 };

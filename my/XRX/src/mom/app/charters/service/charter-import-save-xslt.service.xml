@@ -56,8 +56,19 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
       <xrx:translateflag>false</xrx:translateflag>
     </xrx:processor>
   </xrx:init>
+  <xrx:auth>
+    <xrx:rules>
+      <xrx:or>
+        <xrx:rule><xrx:user/><xrx:role>metadata-manager</xrx:role></xrx:rule>
+        <xrx:rule><xrx:user/><xrx:community>{ metadata:atomid('archive', charters:rarchiveid()) }</xrx:community></xrx:rule>
+      </xrx:or>
+    </xrx:rules>
+  </xrx:auth>
   <xrx:body>
     { 
+    if(not(chimport:stylesheet-allowed($data-as-xml/*))) then
+      (response:set-status-code(400), <error>The stylesheet reads or writes outside its input and is not stored.</error>)
+    else
     let $save := system:as-user('admin', conf:param('dba-password'), xmldb:store($collection, $filename, $data-as-xml))
     return
     <dummy/>

@@ -81,7 +81,7 @@ We expect VdU/VRET to be distributed in the future with a license more lenient t
     
       <xf:instance id="icollection-info">{ $entry }</xf:instance>
       
-      <xf:submission action="{ conf:param('request-root') }atom/PUT{ $feed }/{ $collectionid }.cei.xml" id="ssave" method="post" replace="none">
+      <xf:submission action="{ $xrx:localhost-request-base-url }atom/PUT{ $feed }/{ $collectionid }.cei.xml" id="ssave" method="post" replace="none">
         <xf:action ev:event="xforms-submit-done">
           <xf:message level="ephemeral">Entry successfully saved.</xf:message>
         </xf:action>

@@ -46,6 +46,7 @@
         <xs:group ref="group-xrx-object"/>
         <xs:element ref="init" minOccurs="0" maxOccurs="1"/>
         <xs:element ref="emails" minOccurs="0" maxOccurs="1"/> 
+        <xs:element ref="auth" minOccurs="0" maxOccurs="1"/>
         <xs:element name="body" minOccurs="0" maxOccurs="1"/>
       </xs:sequence>
     </xs:complexType>
@@ -114,6 +115,7 @@
 	    <xs:element name="role"/>
 	    <xs:element name="dbgroup"/>
 	    <xs:element name="community"/>
+	    <xs:element name="anyone"/>
     </xs:choice>
   </xs:group>
   <xs:element name="auth">
@@ -126,21 +128,21 @@
               <xs:element name="or" maxOccurs="1">
                 <xs:complexType>
                   <xs:sequence>
-                    <xs:element ref="rule" minOccurs="2" maxOccurs="2"/>
+                    <xs:element ref="rule" minOccurs="2" maxOccurs="unbounded"/>
                   </xs:sequence>
                 </xs:complexType>
               </xs:element>
             </xs:choice>
           </xs:complexType>
         </xs:element>
-        <xs:element name="true" minOccurs="1" maxOccurs="1">
+        <xs:element name="true" minOccurs="0" maxOccurs="1">
           <xs:complexType>
             <xs:sequence>
               <xs:any maxOccurs="1" processContents="lax"/>
             </xs:sequence>
           </xs:complexType>
         </xs:element>
-        <xs:element name="false" minOccurs="1" maxOccurs="1">
+        <xs:element name="false" minOccurs="0" maxOccurs="1">
           <xs:complexType>
             <xs:sequence>
               <xs:any maxOccurs="1" processContents="lax"/>
@@ -258,6 +260,7 @@
 			        <xs:element name="xformsflag" type="xs:boolean"/>
 			        <xs:element name="serializeas" type="xs:string"/>
 			        <xs:element name="jqueryflag" type="xs:boolean"/>
+			        <xs:element name="longrunning" type="xs:boolean"/>
 			      </xs:choice>
 			    </xs:complexType>
 			  </xs:element>

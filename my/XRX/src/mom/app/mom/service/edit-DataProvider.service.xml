@@ -34,6 +34,14 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
             <xrx:translateflag>false</xrx:translateflag>
         </xrx:processor>
     </xrx:init>
+    <xrx:auth>
+      <xrx:rules>
+        <xrx:or>
+          <xrx:rule><xrx:user/><xrx:role>metadata-manager</xrx:role></xrx:rule>
+          <xrx:rule><xrx:user/><xrx:community>{ if($xrx:tokenized-uri[1] = 'archive') then metadata:atomid('archive', $xrx:tokenized-uri[2]) else () }</xrx:community></xrx:rule>
+        </xrx:or>
+      </xrx:rules>
+    </xrx:auth>
     <xrx:body>
 	  {
 	  (: extract parameters :)

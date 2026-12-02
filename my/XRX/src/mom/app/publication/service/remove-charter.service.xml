@@ -48,7 +48,7 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
     </xrx:variable>
     <xrx:variable>
       <xrx:name>$collection</xrx:name>
-      <xrx:expression>substring-after(util:collection-name($user-xml), conf:param('atom-db-base-uri'))</xrx:expression>
+      <xrx:expression>substring-after(util:collection-name($user-xml), conf:param('atom-db-base-uri'), 'http://www.w3.org/2005/xpath-functions/collation/codepoint')</xrx:expression>
     </xrx:variable>
     <xrx:variable>
       <xrx:name>$resource</xrx:name>
@@ -64,12 +64,19 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
      <xrx:translateflag>false</xrx:translateflag>
    </xrx:processor>
   </xrx:init>
+  <xrx:auth>
+    <xrx:rules>
+      <xrx:rule><xrx:user/><xrx:dbgroup>atom</xrx:dbgroup></xrx:rule>
+    </xrx:rules>
+  </xrx:auth>
   <xrx:body>
 	  {
 	  (: 
 	    this service is shared by 'discard editions'
 	    and 'remove charter' action
 	  :)
+	  (: the user who saved the charter, or someone who may publish it :)
+	  if(not(publication:is-saved($xrx:user-xml, string($atomid)) or publication:may-publish(string($atomid)))) then response:set-status-code(403) else
 	  let $update-user-xml := atom:PUT($collection, $resource, $update)
 	  
 	  (: remove saved charter :)

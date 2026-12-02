@@ -80,9 +80,18 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
   </xrx:variables>
   <xrx:init>
    <xrx:processor>
+     <xrx:longrunning>true</xrx:longrunning>
      <xrx:translateflag>false</xrx:translateflag>
    </xrx:processor>
   </xrx:init>
+  <xrx:auth>
+    <xrx:rules>
+      <xrx:or>
+        <xrx:rule><xrx:user/><xrx:role>metadata-manager</xrx:role></xrx:rule>
+        <xrx:rule><xrx:user/><xrx:community>{ metadata:atomid('archive', $archid) }</xrx:community></xrx:rule>
+      </xrx:or>
+    </xrx:rules>
+  </xrx:auth>
   <xrx:body>
     {
 
@@ -94,7 +103,7 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
       <xrx:total>0</xrx:total>
       <xrx:message>Preparing charters...</xrx:message>
     </xrx:progress>
-    let $cache := cache:put($cacheid, $processid, $progress1)
+    let $cache := cache:put('import-progress', concat($cacheid, ' ', $processid), $progress1)
     let $wait := util:wait(2000)
 
 		    (: removing the charters one by one, to be able to have a progress bar.
@@ -117,13 +126,13 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
 			        <xrx:total>{ $charters-import-amount-of-charters }</xrx:total>
 			        <xrx:message></xrx:message>
 			      </xrx:progress>
-			    let $cache := cache:put($cacheid, $processid, $progress2)
+			    let $cache := cache:put('import-progress', concat($cacheid, ' ', $processid), $progress2)
 			    return true()
 		  else ()
 
 		(: clear cache after 2 seconds, so the Javascript gets its chance to notice the 100 % status while calling only every other second. :)
 		let $wait_a_moment := util:wait(2000)
-    let $clear-cache := cache:clear($cacheid)
+    let $clear-cache := cache:remove('import-progress', concat($cacheid, ' ', $processid))
 
     (: The collection is not removed, even though it is empty, because removing the collection is handled in a different workflow. Left in here as a little stub... :)
     (: let $remove-empty-imported-charters-collection := if((($archid != '' and $fondid != '') or $collectionid != '')) then xmldb:remove($charters-import-collection-path) else() :)

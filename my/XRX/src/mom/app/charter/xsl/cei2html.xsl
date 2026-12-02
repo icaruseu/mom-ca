@@ -3,6 +3,7 @@
     <xsl:preserve-space elements="cei:*"/>
     <xsl:variable name="sitemap" select="/xhtml:page/xhtml:div"/>
     <xsl:variable name="cei" select="/xhtml:page//cei:text"/>
+    <xsl:variable name="vocabularies" select="/xhtml:page/xrx:vocabularies"/>
 
     <xsl:template match="/">
         <xsl:apply-templates select="$sitemap"/>
@@ -69,8 +70,7 @@
         <xsl:param name="lemma"/>
         <xsl:param name="sprache"/>
         
-        <xsl:variable name="url" select="concat('/db/mom-data/metadata.controlledVocabulary.public/', $indexname, '.xml')"/>
-        <xsl:variable name="doc-rdf" select="doc($url)/atom:entry/atom:content/rdf:RDF"/>
+        <xsl:variable name="doc-rdf" select="$vocabularies/xrx:vocabulary[@name = $indexname]"/>
         
         <xsl:choose>
             <!-- no lemma present -->
@@ -1256,7 +1256,7 @@
       <br/>
     <xsl:if test=".[@type='old']">
         <xrx:i18n>
-            <xrx:key>formerly: </xrx:key>
+            <xrx:key>formerly</xrx:key>
             <xrx:default>ehem.: </xrx:default>
         </xrx:i18n>
     </xsl:if>

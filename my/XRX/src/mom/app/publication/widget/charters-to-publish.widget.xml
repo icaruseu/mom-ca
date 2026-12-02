@@ -137,8 +137,8 @@ right:220px;
     </style>
   </xrx:csss>
   <xrx:model>
-    { bookmark:model(conf:param('request-root')) }
-    { publication:model(conf:param('request-root')) }
+    { bookmark:model() }
+    { publication:model() }
   </xrx:model>
   <xrx:view>
   {
@@ -152,14 +152,14 @@ right:220px;
 	  (: Build start and stop :)
   let $pagestart := $page * $perPage - $perPage
   let $pagestop := $page * $perPage
-    let $charters-to-publish_ALL := 
+    let $charters-to-publish_ALL := publication:with-saved-copy(
     (
       for $moderators-user in $user:db-base-collection//xrx:moderator[.=$xrx:user-id]
-      return 
+      return
       root($moderators-user)//xrx:saved[xrx:freigabe='yes']/xrx:id[not(contains(./text(), 'controlledVocabulary'))],
       $user:db-base-collection//xrx:email[.=$xrx:user-id]//xrx:saved[xrx:freigabe='yes']/xrx:id,
 	  $community-member-charters
-    )
+    ))
 
     (: pagination :)
     let $numentries := count($charters-to-publish_ALL)
@@ -218,7 +218,7 @@ right:220px;
 	      let $email := root($id-element)//xrx:email/text()
 	      	      
 	      (: initialize metadata collections :)
-	      let $tokens := tokenize(substring-after($atom-id, conf:param('atom-tag-name')), '/')
+	      let $tokens := tokenize(substring-after($atom-id, conf:param('atom-tag-name'), 'http://www.w3.org/2005/xpath-functions/collation/codepoint'), '/')
 	
 	      let $charter-context := 
 	        let $probably-collection-id := $tokens[3]

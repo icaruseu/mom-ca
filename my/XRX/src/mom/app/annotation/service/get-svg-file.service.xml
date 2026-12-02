@@ -35,17 +35,22 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
       <xrx:translateflag>false</xrx:translateflag>
     </xrx:processor>
   </xrx:init>
+  <xrx:auth>
+    <xrx:rules>
+      <xrx:rule><xrx:user/><xrx:anyone/></xrx:rule>
+    </xrx:rules>
+  </xrx:auth>
   <xrx:body>
 	  {
     (: check for svg file :)
     let $collection     := request:get-parameter("collection", "0")
     let $svg-response   :=
           if($annotation:scope = "private")then
-            let $charter-file   := collection($annotation:collection-base-path-charter)//atom:id[ends-with(., $annotation:charter)]/parent::atom:entry
+            let $charter-file   := collection($annotation:collection-base-path-charter)//atom:id[($annotation:charter != '' and ends-with(., $annotation:charter, 'http://www.w3.org/2005/xpath-functions/collation/codepoint'))]/parent::atom:entry
             let $atom-tag-name  := conf:param('atom-tag-name')
             let $charter-atomid := $charter-file/atom:id/text()
             let $collection-id  := charter:collectionid($charter-atomid, $atom-tag-name)
-            let $svg-file := collection(concat($annotation:collection-base-path-svg, $collection-id, '/', $annotation:charter, '/'))//*:svg[@id = xs:string($annotation:svg-id)]
+            let $svg-file := collection(data:uri(concat($annotation:collection-base-path-svg, $collection-id, '/', $annotation:charter, '/')))//*:svg[@id = xs:string($annotation:svg-id)]
         	  return
               if (empty($svg-file)) then
                    (: file does not exist - create new one :)
@@ -58,7 +63,7 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
            	  else
            	   $svg-file
          else
-          let $svg-file := collection(concat($annotation:collection-base-path-svg, $collection, '/', $annotation:charter, '/'))//*:svg[@id = xs:string($annotation:svg-id)]
+          let $svg-file := collection(data:uri(concat($annotation:collection-base-path-svg, $collection, '/', $annotation:charter, '/')))//*:svg[@id = xs:string($annotation:svg-id)]
           return
             if (empty($svg-file)) then
               xs:string("Not available")

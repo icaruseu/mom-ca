@@ -141,13 +141,13 @@ right:220px;
          <xrx:resource>tag:www.monasterium.net,2011:/xrx/resource/jquery/jquery</xrx:resource>
    </xrx:jss>
     <xrx:model>
-    { bookmark:model(conf:param('request-root')) }
-    { publication:model(conf:param('request-root')) }
+    { bookmark:model() }
+    { publication:model() }
   </xrx:model>
     <xrx:view>
   {
     (: saved charters :)
-    let $saved-charters := $xrx:user-xml//xrx:saved[xrx:freigabe='no']/xrx:id/text()[contains(., '/charter/')]
+    let $saved-charters := publication:with-saved-copy($xrx:user-xml//xrx:saved[xrx:freigabe='no']/xrx:id/text()[contains(., '/charter/')])
 
     (: pagination :)
     let $numentries := count($saved-charters)
@@ -169,7 +169,7 @@ right:220px;
           for $charter at $num in $saved-charters[position() = $startstop]
           
           (: init metadata database collections :)
-          let $tokens := tokenize(substring-after($charter, conf:param('atom-tag-name')), '/')
+          let $tokens := tokenize(substring-after($charter, conf:param('atom-tag-name'), 'http://www.w3.org/2005/xpath-functions/collation/codepoint'), '/')
 
           let $charter-context := 
             let $probably-collection-id := $tokens[3]

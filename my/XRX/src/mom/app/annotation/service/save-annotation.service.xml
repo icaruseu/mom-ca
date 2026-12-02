@@ -35,20 +35,27 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
       <xrx:translateflag>false</xrx:translateflag>
     </xrx:processor>
   </xrx:init>
+  <xrx:auth>
+    <xrx:rules>
+      <xrx:rule><xrx:user/><xrx:dbgroup>atom</xrx:dbgroup></xrx:rule>
+    </xrx:rules>
+  </xrx:auth>
   <xrx:body>
 	  {
+	  (: the interface writes annotations only into the user's own data. Public annotation data changes through moderation. :)
+	  if($annotation:scope != 'private') then (response:set-status-code(403), xs:string('forbidden')) else
 	  (: get charter file and check for img :)
-	  let $charter-file   := collection($annotation:collection-base-path-charter)//atom:id[ends-with(., $annotation:charter)]/parent::atom:entry
+	  let $charter-file   := collection($annotation:collection-base-path-charter)//atom:id[($annotation:charter != '' and ends-with(., $annotation:charter, 'http://www.w3.org/2005/xpath-functions/collation/codepoint'))]/parent::atom:entry
 	  let $atom-tag-name  := conf:param('atom-tag-name')
 	  let $charter-atomid := $charter-file/atom:id/text()
     let $collection-id  := charter:collectionid($charter-atomid, $atom-tag-name)
-    let $imgUrl         := substring-before(substring-after($data, 'imgUrl='), '?!;')
+    let $imgUrl         := substring-before(substring-after($data, 'imgUrl=', 'http://www.w3.org/2005/xpath-functions/collation/codepoint'), '?!;', 'http://www.w3.org/2005/xpath-functions/collation/codepoint')
     let $search-img     := $charter-file//cei:graphic[@url = $imgUrl]
   
     (: index of figure tag :)
 	  let $index := 
 	      if(empty($search-img))then
-	        let $short-img-name := substring-before($annotation:img-name, ".")
+	        let $short-img-name := substring-before($annotation:img-name, ".", 'http://www.w3.org/2005/xpath-functions/collation/codepoint')
 	        let $search-fig     := $charter-file//cei:figure[@n = $short-img-name]
           return
             if(empty($search-fig))then

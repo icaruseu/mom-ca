@@ -103,6 +103,11 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
       <xrx:uripattern>/registration-successful$</xrx:uripattern>
       <xrx:mode>mainwidget</xrx:mode>
       <xrx:atomid>tag:www.monasterium.net,2011:/mom/widget/registration-successful</xrx:atomid>
+    </xrx:map>
+    <xrx:map>
+      <xrx:uripattern>/registration-unsuccessful$</xrx:uripattern>
+      <xrx:mode>mainwidget</xrx:mode>
+      <xrx:atomid>tag:www.monasterium.net,2011:/mom/widget/registration-unsuccessful</xrx:atomid>
     </xrx:map> 
     <xrx:map>
       <xrx:uripattern>/registration$</xrx:uripattern>

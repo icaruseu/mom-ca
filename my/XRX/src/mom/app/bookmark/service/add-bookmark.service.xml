@@ -40,16 +40,22 @@
 			<xrx:translateflag>false</xrx:translateflag>
 		</xrx:processor>
 	</xrx:init>
+	<xrx:auth>
+	  <xrx:rules>
+	    <xrx:rule><xrx:user/><xrx:dbgroup>atom</xrx:dbgroup></xrx:rule>
+	  </xrx:rules>
+	</xrx:auth>
 	<xrx:body>
 		{    
-		let $updated := 
+		let $bookmark := string(($data//xrx:bookmark)[1])
+		let $updated :=
 			upd:insert-into-as-last(
 			$bookmark-list,
-			$data//xrx:bookmark
+			<xrx:bookmark>{ $bookmark }</xrx:bookmark>
 			)
 		let $resource := concat(xmldb:encode($xrx:user-id), '.xml')
 		return
-		if(not($bookmark-list/xrx:bookmark[. = $data//xrx:bookmark])) then
+		if($bookmark != '' and not($bookmark-list/xrx:bookmark[. = $bookmark])) then
 			atom:PUT(conf:param('xrx-user-atom-base-uri'), $resource, $updated)
 		else()
 		}

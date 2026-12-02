@@ -167,20 +167,20 @@ public class TransactFunction extends BasicFunction {
 	        // resource permissions
 	        // ********************************
 	        
-	        for(int i = 0; i < 1/*resourceNames.length*/; i++) {
+	        for(int i = 0; i < resourceNames.length; i++) {
 	        	
-	        	Resource resourceToCopy 	= (XMLResource)sourceCollection.getResource(resourceNames[i]);
+	        	Resource resourceToCopy 	= sourceCollection.getResource(resourceNames[i]);
 		        Permission permissionToCopy	= sourceManagementService.getPermissions(resourceToCopy);
 		        
 		        // XML resources are separately handled as we have
 		        // to apply a XSLT stylesheet possibly
-	        	if(resourceToCopy.getResourceType() == "XMLResource") {
+	        	if("XMLResource".equals(resourceToCopy.getResourceType())) {
 
 			        // Transform the resource if a stylesheet URI is given as 
 			        // last parameter. If the URI parameter is empty, we make
 			        // a simple copy of the XML resource 
 			        
-	        		if(stylesheetUri != "") {
+	        		if(!stylesheetUri.isEmpty()) {
 	        			
 				        TransformerFactory transFact			= TransformerFactory.newInstance();
 				        Source xsltSource 						= new StreamSource(stylesheetUri);

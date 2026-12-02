@@ -63,6 +63,11 @@ declare function resolver:is-resource-existing($uri as xs:string) as xs:boolean 
     return
         if ($resource-type = ("archive", "charter", "collection", "fond", "images", "my-charter", "my-collection")) then
             resolver:is-metadata-resource-existing($uri-tokens, $resource-type)
+        (: a hit page shows the hit at that position of the visitor's last search or register page :)
+        else if ($resource-type = "search-result") then
+            let $position := $uri-tokens[last() - 1]
+            (: a positional predicate past the end of the stored hits raises a NullPointerException in eXist 4.7 :)
+            return $position castable as xs:integer and xs:integer($position) ge 1 and xs:integer($position) le count(session:get-attribute('result'))
         else
             true()
 };

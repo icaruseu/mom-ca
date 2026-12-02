@@ -26,6 +26,8 @@ module namespace charter="http://www.monasterium.net/NS/charter";
 
 declare namespace cei="http://www.monasterium.net/NS/cei";
 declare namespace atom="http://www.w3.org/2005/Atom";
+declare namespace skos="http://www.w3.org/2004/02/skos/core#";
+declare namespace rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#";
 
 import module namespace xrx="http://www.monasterium.net/NS/xrx"
     at "../xrx/xrx.xqm";
@@ -289,6 +291,46 @@ declare function charter:get-charter-list($metadata-charter-collection as node()
     else()
 }; 
 
+(: Sorting every charter of a public fond or collection costs up to a
+   second per charter view in large fonds, so the order is kept in eXist's
+   cache for ten minutes. An entry is a single string, the time of its
+   computation followed by the charters' paths relative to the collection,
+   because a cached node or map keeps the query that built it in memory and
+   a sequence can keep one of its variables. All public charters take about
+   35 MB. A charter missing from the order, such as a new import, rebuilds
+   it. eXist's cache renews an entry's lifetime on every read, so the entry
+   carries its own computation time. :)
+declare function charter:public-order($collection-path as xs:string, $charter as element()) as xs:string* {
+    let $create := cache:create('charter-order', map { 'maximumSize': 3000, 'expireAfterAccess': 600000 })
+    let $lines := tokenize(string(cache:get('charter-order', $collection-path)), '&#10;')
+    let $order := subsequence($lines, 2)
+    return
+    if($lines[1] castable as xs:dateTime
+        and xs:dateTime($lines[1]) gt current-dateTime() - xs:dayTimeDuration('PT10M')
+        and charter:relative-path($collection-path, $charter) = $order) then $order
+    else
+        let $order :=
+            for $c in charter:get-charter-list(collection($collection-path), 'charter', ())
+            return charter:relative-path($collection-path, $c)
+        let $put := cache:put('charter-order', $collection-path, string-join((string(current-dateTime()), $order), '&#10;'))
+        return $order
+};
+
+declare function charter:relative-path($collection-path as xs:string, $charter as node()) as xs:string {
+    substring-after(document-uri(root($charter)), $collection-path)
+};
+
+(: the neighbors as charter:next-and-previous returns them :)
+declare function charter:order-neighbors($order as xs:string*, $collection-path as xs:string, $pos as xs:integer?) as element()* {
+    if(empty($pos)) then ()
+    else
+        for $path in (
+            if($pos = 1) then subsequence($order, 1, 2)
+            else if($pos = count($order)) then subsequence($order, $pos - 1, 2)
+            else ($order[$pos - 1], $order[$pos + 1]))
+        return doc(concat($collection-path, $path))//cei:text
+};
+
 declare function charter:next-and-previous($charters, $charter, $count as xs:integer, $atom-id as xs:string, $uri-token as xs:string) {
 
     (: navigating through a fond or a collection:)
@@ -411,7 +453,7 @@ declare function charter:do-map($idno as xs:string, $mapper, $counter as xs:inte
     returns a sequence of cleaned charter idnos 
     as xs:string which can be used as a URL name
 :)
-declare function charter:map-idnos($idnos as element(cei:idno)+, $isId as xs:boolean?) as xs:string+ {
+declare function charter:map-idnos($idnos as element(cei:idno)*, $isId as xs:boolean?) as xs:string* {
 
     for $idno in $idnos
     let $mapped-idno :=
@@ -430,7 +472,7 @@ declare function charter:map-idnos($idnos as element(cei:idno)+, $isId as xs:boo
 (:
     helper function for charter import
 :)
-declare function charter:make-unique($idnos as xs:string+) {
+declare function charter:make-unique($idnos as xs:string*) {
 
     for $unique-idno at $pos in $idnos
     let $actual := $idnos[$pos]
@@ -590,3 +632,24 @@ declare function charter:index-of-string (: see functx:index-of-string :)
 
    count(tokenize($arg,$pattern, "i")) - 1
  } ;
+
+(: The labels of a charter's index entries, from each named vocabulary its
+   scheme labels and the concepts its lemmas name. Opening a whole
+   vocabulary during the transformation costs more than a second for the
+   largest one. :)
+declare function charter:vocabularies($charter as element()*) as element(xrx:vocabularies) {
+    <xrx:vocabularies>{
+        for $index-name in distinct-values($charter//cei:index[@indexName != 'general'][@indexName != '']/@indexName)
+        let $rdf := doc(concat(conf:param('data-db-base-uri'), '/metadata.controlledVocabulary.public/', xmldb:encode($index-name), '.xml'))/atom:entry/atom:content/rdf:RDF
+        let $lemmas := distinct-values(for $lemma in $charter//cei:index[@indexName = $index-name]/@lemma return concat('#', upper-case($lemma)))
+        where exists($rdf)
+        return
+        <xrx:vocabulary name="{ $index-name }">
+            <skos:ConceptScheme>{ $rdf/skos:ConceptScheme/skos:prefLabel }</skos:ConceptScheme>
+            {
+            for $concept in $rdf/skos:Concept[upper-case(@rdf:about) = $lemmas]
+            return <skos:Concept>{ $concept/@rdf:about, $concept/skos:prefLabel }</skos:Concept>
+            }
+        </xrx:vocabulary>
+    }</xrx:vocabularies>
+};

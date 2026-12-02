@@ -162,11 +162,6 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
       <xrx:atomid>tag:www.monasterium.net,2011:/mom/service/my-collection-charter-share</xrx:atomid>
     </xrx:map>
     <xrx:map>
-      <xrx:uripattern>/service/my-collection-charter-invite-user$</xrx:uripattern>
-      <xrx:mode>service</xrx:mode>
-      <xrx:atomid>tag:www.monasterium.net,2011:/mom/service/my-collection-charter-invite-user</xrx:atomid>
-    </xrx:map>
-    <xrx:map>
       <xrx:uripattern>/service/my-collection-publish$</xrx:uripattern>
       <xrx:mode>service</xrx:mode>
       <xrx:atomid>tag:www.monasterium.net,2011:/mom/service/my-collection-publish</xrx:atomid>
@@ -235,11 +230,6 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
       <xrx:uripattern>/service/editMomgetControlledVoc$</xrx:uripattern>
       <xrx:mode>service</xrx:mode>
       <xrx:atomid>tag:www.monasterium.net,2011:/mom/service/editMomgetControlledVoc</xrx:atomid>
-    </xrx:map>
-       <xrx:map>
-      <xrx:uripattern>/service/datalist$</xrx:uripattern>
-      <xrx:mode>service</xrx:mode>
-      <xrx:atomid>tag:www.monasterium.net,2011:/mom/service/datalist</xrx:atomid>
     </xrx:map>
     <xrx:map>
       <xrx:uripattern>/service/CheckSessionStatus$</xrx:uripattern>

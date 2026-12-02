@@ -105,6 +105,11 @@
             </mail>
         </xrx:email>
     </xrx:emails>
+    <xrx:auth>
+      <xrx:rules>
+        <xrx:rule><xrx:user/><xrx:role>moderator</xrx:role></xrx:rule>
+      </xrx:rules>
+    </xrx:auth>
     <xrx:body>
         {        
         (: move saved vocabulary to public area :)

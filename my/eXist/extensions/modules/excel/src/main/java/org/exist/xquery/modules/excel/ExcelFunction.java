@@ -31,22 +31,28 @@ public abstract class ExcelFunction extends BasicFunction {
 	}
 
 	protected HSSFWorkbook getWorkbook(Sequence[] args) throws XPathException {
-		
+
 		HSSFWorkbook workbook = null;
+		java.io.InputStream is = null;
 		try {
 			// get URL
 			url = new URL(args[0].getStringValue());
-			
-			// initialize workbook 
-			fileSystem = new POIFSFileSystem(url.openStream());
+
+			// initialize workbook
+			is = url.openStream();
+			fileSystem = new POIFSFileSystem(is);
 			workbook = new HSSFWorkbook(fileSystem);
-			
+
 		} catch (MalformedURLException e) {
 			e.printStackTrace();
 		} catch (IOException e) {
             throw( new XPathException( this, e ) );
 		} catch (XPathException e) {
 			e.printStackTrace();
+		} finally {
+			if (is != null) {
+				try { is.close(); } catch (IOException e) { /* ignore */ }
+			}
 		}
 
 		return workbook;

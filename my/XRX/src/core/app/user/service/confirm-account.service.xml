@@ -59,6 +59,8 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
   return
   if($exists-user) then
     <xrx:response>{ response:redirect-to(xs:anyURI(concat(conf:param('request-root'), 'registration-successful'))) }</xrx:response>
+  else if(account:is-active(account:email-from-code($code))) then
+    <xrx:response>{ response:redirect-to(xs:anyURI(concat(conf:param('request-root'), 'registration-unsuccessful?used=true'))) }</xrx:response>
   else
     <xrx:response>{ response:redirect-to(xs:anyURI(concat(conf:param('request-root'), 'registration-unsuccessful'))) }</xrx:response>
   }

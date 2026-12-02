@@ -115,20 +115,11 @@ declare function i18n:translate($element as element(xrx:i18n)*) {
     else ''
 };
 
+(: the variables interface texts may contain; translators write these texts, so they are substituted, never evaluated :)
 declare function i18n:resolve-variables($text){
 
-    let $text-tokens := tokenize($text, '\{')
-    let $text-tokens :=
-        for $text-token in $text-tokens
-        return 
-        tokenize($text-token, '\}')
-    let $tokens :=
-        for $text-token in $text-tokens
-        return 
-        if(starts-with($text-token, '$')) then util:eval($text-token)
-        else $text-token
-    return 
-    string-join($tokens, '')
+    if(contains($text, '{$xrx:http-request-root}')) then string-join(tokenize($text, '\{\$xrx:http-request-root\}'), $xrx:http-request-root)
+    else string($text)
 };
 
 (: translates a whole XML document :)

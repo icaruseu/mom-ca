@@ -68,7 +68,7 @@ We expect VdU/VRET to be distributed in the future with a license more lenient t
         <td/>
         <td class="button">
           <a class="button">
-            { if($wimport-charters:context = 'browse') then attribute href { 'import-charters-howto?type=Excel' } else attribute href { concat($wimport-charters:jetty-base-url, 'excel-import') } }
+            { if($wimport-charters:context = 'browse') then attribute href { 'import-charters-howto?type=Excel' } else attribute href { 'excel-import' } }
             <xrx:i18n>
               <xrx:key>excel-import</xrx:key>
               <xrx:default>Excel import</xrx:default>

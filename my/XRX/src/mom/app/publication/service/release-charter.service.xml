@@ -96,11 +96,11 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
     </xrx:variable>
 <xrx:variable>
    <xrx:name>$archivist</xrx:name>
-    <xrx:expression>if ($archtag) then string-join(community:emails($archtag)) else ()</xrx:expression>
+    <xrx:expression>if ($archtag) then community:emails($archtag) else ()</xrx:expression>
     </xrx:variable>	  
     <xrx:variable>
 	    <xrx:name>$mailadresses</xrx:name>
-	    <xrx:expression>if($archivist) then concat($moderator, ",", $archivist) else ()</xrx:expression>
+	    <xrx:expression>string-join(distinct-values(($moderator, $archivist)[. != '']), ',')</xrx:expression>
     </xrx:variable>
     <xrx:variable>
         <xrx:name>$modmail</xrx:name>
@@ -139,6 +139,11 @@ MOM-CA with the following role: moderator
       </mail>
     </xrx:email>
   </xrx:emails>
+    <xrx:auth>
+      <xrx:rules>
+        <xrx:rule><xrx:user/><xrx:dbgroup>atom</xrx:dbgroup></xrx:rule>
+      </xrx:rules>
+    </xrx:auth>
     <xrx:body>
 		{ (: atom:put returns document if successfully stored :)
 		let $store := 

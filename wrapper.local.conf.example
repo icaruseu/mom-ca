@@ -1,0 +1,13 @@
+# Copy to wrapper.local.conf and adapt. YAJSW's wrapper.conf includes it, so a
+# change needs only a restart of eXist. Keys must not repeat a key of
+# wrapper.conf, because YAJSW would read wrapper.conf's value.
+
+# Heap in MB.
+wrapper.java.initmemory=256
+wrapper.java.maxmemory=6144
+
+# eXist's conf.xml values as system properties, named org.exist.<element path>.<attribute>.
+# Numbers from 20 up stay clear of wrapper.conf's own wrapper.java.additional entries.
+#wrapper.java.additional.20=-Dorg.exist.db-connection.pool.max=40
+#wrapper.java.additional.21=-Dorg.exist.db-connection.cacheSize=256M
+#wrapper.java.additional.22=-Dorg.exist.db-connection.collectionCache=64M

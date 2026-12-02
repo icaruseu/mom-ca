@@ -134,16 +134,21 @@
     _createTermList: function(json, listname, mode){
     	var self = this;
     	var list = $("#"+listname).empty();
-    	if(json.results.length <= 0){var listitem = $("li class='resultsListItem'><span>No results found</span></li>").appendTo(list);}
+    	if(json.results.length <= 0){var listitem = $("<li class='resultsListItem'><span>No results found</span></li>").appendTo(list);}
         else {
             for (var c = 0; c < json.results.length; c++) {
                 if (json.results[c].key) {
-                    var listitem = $("<li class='resultsListItem'><span><a>" + json.results[c].term + "</a><sup class='key'> " + json.results[c].key + "</sup></span></li>").appendTo(list).click(function (e) {
+                    var listitem = $("<li class='resultsListItem'><span><a></a><sup class='key'></sup></span></li>");
+                    listitem.find("a").text(json.results[c].term);
+                    listitem.find("sup").text(" " + json.results[c].key);
+                    listitem.appendTo(list).click(function (e) {
                         self._CharterSearch(this.innerText, mode);
                     });
                 }
                 else {
-                    var listitem = $("<li class='resultsListItem'><a>" + json.results[c].term + "</a></li>").appendTo(list).click(function (e) {
+                    var listitem = $("<li class='resultsListItem'><a></a></li>");
+                    listitem.find("a").text(json.results[c].term);
+                    listitem.appendTo(list).click(function (e) {
                         self._CharterSearch(this.innerText, mode);
                     });
                 }

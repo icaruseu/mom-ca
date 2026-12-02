@@ -131,7 +131,7 @@ We expect VdU/VRET to be distributed in the future with a license more lenient t
 					}
 	        </eap:countries>
 			</xf:instance>
-			<xf:submission action="{ conf:param('request-root') }service/new-archive" id="screate" instance="iresponse" method="post" replace="instance"/>
+			<xf:submission action="{ $xrx:localhost-request-base-url }service/new-archive" id="screate" instance="iresponse" method="post" replace="instance"/>
 			<xf:bind constraint="string-length(.) &gt; 0" id="bcountrycode" nodeset="instance('idata')//countrycode" required="true()"/>
 			<xf:bind constraint="matches(., '^[a-zA-Z]{{1,10}}$')" id="barchid" nodeset="instance('idata')//archid" required="true()"/>
 		</xf:model>

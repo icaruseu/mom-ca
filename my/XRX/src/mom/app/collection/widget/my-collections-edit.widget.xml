@@ -427,7 +427,7 @@ span.invited-user {{
           </div>
         </xrx:false>
       </xrx:auth>
-      <script type="text/javascript">jQuery(document).ready(function(){{ $.ajaxSetup({{ cache: false }}); $("#dmy-collections").myCollectionsEdit({{ requestRoot: "{ conf:param('request-root') }", userid: "{ $xrx:user-id }" }}); }});</script>
+      <script type="text/javascript">jQuery(document).ready(function(){{ $.ajaxSetup({{ cache: false }}); $("#dmy-collections").myCollectionsEdit({{ requestRoot: "{ conf:param('request-root') }" }}); }});</script>
     </div>
   }
   </xrx:view>

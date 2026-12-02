@@ -2,8 +2,6 @@
 <!-- @author: Jochen Graf -->
 <xsl:stylesheet xmlns:xsl="http://www.w3.org/1999/XSL/Transform" version="1.0">
 
-  <xsl:param name="cache-size"/>
-  <xsl:param name="collection-cache"/>
   <xsl:param name="lucene-buffer"/>
   <xsl:param name="db-files"/>
   <xsl:param name="backup-cron-trigger"/>
@@ -33,27 +31,25 @@
     <xsl:attribute name="max">40</xsl:attribute>
   </xsl:template>
 
+  <!-- A compiled query holds the compiled modules of the whole app, several
+       megabytes, and eXist pools up to 64 copies of each query by default. -->
+  <xsl:template match="//query-pool/@max-stack-size">
+    <xsl:attribute name="max-stack-size">8</xsl:attribute>
+  </xsl:template>
+
   <xsl:template match="//module[@id='lucene-index']/@buffer">
     <xsl:attribute name="buffer">
       <xsl:value-of select="$lucene-buffer"/>
     </xsl:attribute>
   </xsl:template>
 
-  <xsl:template match="//db-connection/@cacheSize">
-    <xsl:attribute name="cacheSize">
-      <xsl:value-of select="$cache-size"/>
-    </xsl:attribute>
-  </xsl:template>
-
+  <!-- XQuery may not call Java classes directly. -->
   <xsl:template match="//xquery/@enable-java-binding">
-    <xsl:attribute name="enable-java-binding">yes</xsl:attribute>
+    <xsl:attribute name="enable-java-binding">no</xsl:attribute>
   </xsl:template>
 
-  <xsl:template match="//db-connection/@collectionCache">
-    <xsl:attribute name="collectionCache">
-      <xsl:value-of select="$collection-cache"/>
-    </xsl:attribute>
-  </xsl:template>
+  <!-- MOM-CA runs no system commands, and an eXist administrator must not be able to. -->
+  <xsl:template match="//xquery/builtin-modules/module[@uri='http://exist-db.org/xquery/process']"/>
 
   <xsl:template match="//db-connection/@files">
     <xsl:attribute name="files">

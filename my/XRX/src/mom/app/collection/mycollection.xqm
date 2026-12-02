@@ -151,7 +151,7 @@ declare function mycollection:charter-new-version($atom-id as xs:string, $charte
         </xsl:element>
       </xsl:template>
       <xsl:template match="//atom:content">
-          <atom:link rel="versionOf" ref="{ $linked-charter-atomid }"/>
+          <atom:link rel="versionOf"><xsl:attribute name="ref"><xsl:text>{ $linked-charter-atomid }</xsl:text></xsl:attribute></atom:link>
         <xsl:element name="atom:content">
           <xsl:copy-of select="@*"/>
           <xsl:apply-templates/>
@@ -1145,7 +1145,7 @@ declare function mycollection:dynamic-path
                  [2] = collection or mycollection
   :)
 declare function mycollection:checkifmycollection ($urltoken) as xs:string {
-let $atomabgleich := $mycollection:mycollection//ends-with(atom:id/text(), $urltoken)
+let $atomabgleich := $mycollection:mycollection//atom:id[ends-with(., concat('/', $urltoken))]
 let $entscheidung := if (exists($atomabgleich)) then 'mycollection' else('collection')
 
 return $entscheidung

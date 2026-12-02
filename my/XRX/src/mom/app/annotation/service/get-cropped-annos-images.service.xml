@@ -35,11 +35,16 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
       <xrx:translateflag>false</xrx:translateflag>
     </xrx:processor>
   </xrx:init>
+  <xrx:auth>
+    <xrx:rules>
+      <xrx:rule><xrx:user/><xrx:anyone/></xrx:rule>
+    </xrx:rules>
+  </xrx:auth>
   <xrx:body>
 	  {
     (: check for cropped annotations and create scroll box content :)
     let $collection          := request:get-parameter("collection", "0")
-    let $all-cropped-annos   := collection(concat($annotation:collection-base-path-cropped-anno, $collection))//atom:entry
+    let $all-cropped-annos   := collection(data:uri(concat($annotation:collection-base-path-cropped-anno, $collection)))//atom:entry
     return
       if(count($all-cropped-annos) gt 0)then
           <ul id="content">

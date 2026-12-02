@@ -8,3 +8,9 @@
 test/
 full*.zip
 inc*.zip
+build.properties.xml
+jetty.properties
+wrapper.local.conf
+xrx.conf.xml
+/localhost/
+/.XRX.compiler.tmp

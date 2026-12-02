@@ -184,9 +184,10 @@ $.widget( "ui.charterItems", {
                  .append($('<span>&#160;</span>'));
             justLinked === 'true' ? itemLinkDisplay.find('#' + radioId1).attr("checked", "checked") : 
                 itemLinkDisplay.find('#' + radioId2).attr("checked", "checked");
-            itemLinkDisplay.find("#" + radioId)
-                .buttonset()
-                .click(function(event) {
+            itemLinkDisplay.find("#" + radioId).buttonset();
+            // the service flips the setting, so it may run only when the selection changes
+            itemLinkDisplay.find("#" + radioId + " input[type=radio]")
+                .change(function(event) {
                   var xml = "<objectid>" + key + "</objectid>";
                   
                   $.ajax({

@@ -72,7 +72,7 @@ declare function charters:ruri-tokens() as xs:string* {
     if(charters:rcontext() = 'fond') then (charters:rarchiveid(), charters:rfondid()) else charters:rcollectionid()
 };
 
-declare function charters:date-selector($cei_issued, $range_limit as xs:string?) as xs:int {
+declare function charters:date-selector($cei_issued, $range_limit as xs:string?) as xs:int? {
  (: 
 The function decides which dating element is the most expressive in a cei:issued structure:
 $cei_issued is the cei:issued element which contains either cei:date/@value or cei:dateRange/(@from|@to) or both. 

@@ -64,6 +64,7 @@ it leaves the active development stage.
    <h1>Error</h1>
    </div>
   <div id="error-content">
+   { response:set-status-code(404) }
    {
    if($content-type="collection") then <div>
    										<xrx:i18n>

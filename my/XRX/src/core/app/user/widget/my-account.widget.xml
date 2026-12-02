@@ -63,7 +63,7 @@ We expect VdU/VRET to be distributed in the future with a license more lenient t
                         <xf:bind id="brepeat-password" nodeset="/xrx:user/xrx:username" constraint=". = ../xrx:password" required="true()"/-->
                         <xf:bind id="bmoderator" nodeset="/xrx:user/xrx:moderator" constraint="string-length(.) &gt; 0" required="true()"/>
                         <xf:bind id="binfo" nodeset="/xrx:user/xrx:info"/>
-                        <xf:submission id="supdate-account" action="{ conf:param('request-root') }service/update-account" method="post" replace="instance" instance="resp">
+                        <xf:submission id="supdate-account" action="{ $xrx:localhost-request-base-url }service/update-account" method="post" replace="instance" instance="resp">
                         	<xf:action ev:event="xforms-submit-done">
                         		<xf:message level="ephemeral">Entry successfully saved.</xf:message>
                         	</xf:action> 

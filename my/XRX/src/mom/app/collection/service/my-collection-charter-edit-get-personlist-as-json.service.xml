@@ -63,6 +63,11 @@
             <xrx:serializeas>method=text media-type=text/javascript</xrx:serializeas>
         </xrx:processor>
     </xrx:init>
+    <xrx:auth>
+      <xrx:rules>
+        <xrx:rule><xrx:user/><xrx:dbgroup>atom</xrx:dbgroup></xrx:rule>
+      </xrx:rules>
+    </xrx:auth>
     <xrx:body>
      {
         (:

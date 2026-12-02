@@ -138,33 +138,64 @@ declare function htdoc:process($htdoc-entry as element(atom:entry)*) as element(
     
     return
     
-    if($htdoc-entry) then
-	    htdoc:xhtml(
-	        <div>
-	            { util:parse-html(concat('<div>', $atom-content-element/text(), '</div>'))//BODY/child::node() }
-	        </div>
-	    )
+    if($htdoc-entry) then htdoc:html-fragment($atom-content-element/text())
 	else ()
 };
 
 (:
-    add namespace xhtml to each html element
+    returns an xhtml:div with the content of the HTML in $html. Only the
+    body's content goes into the page: util:parse-html returns a whole
+    document, and a nested html element makes betterFORM render the page
+    a second time.
 :)
-declare function htdoc:xhtml($html as element()) as element() {
-
-    element { QName('http://www.w3.org/1999/xhtml', xs:string(node-name($html))) } {
-        
-        $html/@*,
-        for $child in $html/child::node()
-        return
-        typeswitch($child)
-            
-        case element() return
-            
-            htdoc:xhtml($child)
-                    
-        default return $child 
+declare function htdoc:html-fragment($html as xs:string*) as element() {
+    element { QName('http://www.w3.org/1999/xhtml', 'div') } {
+        for $node in util:parse-html(concat('<div>', string-join($html, ''), '</div>'))//BODY/child::node()
+        return htdoc:clean($node)
     }
+};
+
+(:
+    Collection owners and metadata managers write the HTML of prefaces, and
+    every visitor gets it. So it keeps only elements and attributes that
+    can't run scripts, and links only to http, https, mailto or relative
+    addresses. Images may also be data URLs, which an img element doesn't
+    run. Another element gives way to its content, but scripts, styles,
+    embedded objects and the like go with theirs.
+:)
+declare variable $htdoc:elements := ('a', 'address', 'b', 'blockquote', 'br', 'caption', 'div', 'em', 'font', 'form', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'hr', 'i', 'img', 'input', 'li', 'ol', 'p', 's', 'span', 'strike', 'strong', 'sub', 'sup', 'table', 'tbody', 'td', 'tfoot', 'th', 'thead', 'tr', 'u', 'ul');
+declare variable $htdoc:elements-without-text := ('applet', 'base', 'embed', 'frame', 'frameset', 'head', 'iframe', 'link', 'math', 'meta', 'noscript', 'object', 'script', 'style', 'svg', 'template');
+declare variable $htdoc:attributes := ('action', 'align', 'alt', 'border', 'cellpadding', 'cellspacing', 'class', 'color', 'colspan', 'face', 'height', 'href', 'id', 'lang', 'method', 'name', 'rowspan', 'size', 'src', 'style', 'target', 'title', 'type', 'valign', 'value', 'width');
+declare variable $htdoc:url-attributes := ('action', 'href', 'src');
+
+declare function htdoc:clean($node as node()) as node()* {
+
+    typeswitch($node)
+    case element() return
+        let $name := lower-case(local-name($node))
+        return
+        if($name = $htdoc:elements) then
+            element { QName('http://www.w3.org/1999/xhtml', $name) } {
+                for $attribute-name in distinct-values($node/@*/lower-case(local-name(.)))[. = $htdoc:attributes]
+                let $value := string($node/@*[lower-case(local-name(.)) = $attribute-name][1])
+                where not($attribute-name = $htdoc:url-attributes) or htdoc:safe-url($value, $attribute-name)
+                return attribute { $attribute-name } { $value },
+                for $child in $node/node() return htdoc:clean($child)
+            }
+        else if($name = $htdoc:elements-without-text) then ()
+        else for $child in $node/node() return htdoc:clean($child)
+    case text() return $node
+    default return ()
+};
+
+(: Browsers ignore whitespace and control characters in a URL's scheme. :)
+declare function htdoc:safe-url($url as xs:string, $attribute-name as xs:string) as xs:boolean {
+
+    let $compact := lower-case(replace($url, '[\s\p{Cc}]', ''))
+    return
+    not(matches($compact, '^[^/?#]*:'))
+    or matches($compact, '^(https?|mailto):')
+    or ($attribute-name = 'src' and starts-with($compact, 'data:image/'))
 };
 
 declare function htdoc:id($htdoc-entry as element(atom:entry)) as xs:string* {

@@ -30,15 +30,9 @@ $.widget("ui.GeoTool",{
 	_createMap: function(){
 	    var self = this;
 
-		this.mainMapLayer = L.tileLayer('https://api.mapbox.com/styles/v1/{id}/tiles/{z}/{x}/{y}?access_token=pk.eyJ1IjoicHJvZG9tbyIsImEiOiJjbGpsYzN5eGkwbTdqM2ZzZDB1cXh2Njd3In0.ZFi87vLXYG4SazcRISET4w', {
-		    tileSize: 512,
-            zoomOffset: -1,
-            id: 'mapbox/streets-v11',
-    
-			maxZoom: 18,
-			attribution: 'Map data &copy; <a href="http://openstreetmap.org">OpenStreetMap</a> contributors, ' +
-				'<a href="http://creativecommons.org/licenses/by-sa/2.0/">CC-BY-SA</a>, ' +
-				'Imagery Â© <a href="http://mapbox.com">Mapbox</a>',
+		this.mainMapLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+			maxZoom: 19,
+			attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
 		});
 
 		var latlng = [];
@@ -104,7 +98,7 @@ $.widget("ui.GeoTool",{
                     	linkroot = url.substr(0, url.indexOf("?"));
                     	lat = latlng.lat;
                     	lng = latlng.lng;
-						window.location.href = linkroot+"?place="+place+"&count="+count+"&pos=1&steps=5&mapview="+lat+";"+lng+"&zoom="+actualZoom+"#results";
+						window.location.href = linkroot+"?place="+encodeURIComponent(place)+"&count="+count+"&pos=1&steps=5&mapview="+lat+";"+lng+"&zoom="+actualZoom+"#results";
                     	},
                     error: function (jqXHR, textStatus, errorThrown) {
                         console.log(jqXHR, textStatus, errorThrown);
@@ -193,6 +187,11 @@ $.widget("ui.GeoTool",{
         self.markers.addLayer(marker);
 	},
 
+	/** text for HTML content or a quoted attribute value **/
+	_escape: function(text){
+		return String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+	},
+
 	/** create Markers for Archive **/
 	_createMarkerForArchives: function(json){
 		self = this;
@@ -202,9 +201,9 @@ $.widget("ui.GeoTool",{
             if(!json.geolocations[locationsCounter].name){
                 json.geolocations[locationsCounter].name = "???";
             }
-            var result = "<b>"+json.geolocations[locationsCounter].name+"</b><br />";
+            var result = "<b>"+self._escape(json.geolocations[locationsCounter].name)+"</b><br />";
             for (var resultsCounter = 0, resultsLength = json.geolocations[locationsCounter].results.length; resultsCounter < resultsLength; resultsCounter++) {
-            	result = result + "<a href='"+json.geolocations[locationsCounter].results[resultsCounter].url+"'>"+json.geolocations[locationsCounter].results[resultsCounter].displayText+'</a><br/>';
+            	result = result + "<a href='"+self._escape(json.geolocations[locationsCounter].results[resultsCounter].url)+"'>"+self._escape(json.geolocations[locationsCounter].results[resultsCounter].displayText)+'</a><br/>';
             }
             self._setMarker(lat, lng, result, "archives");
         }
@@ -220,8 +219,8 @@ $.widget("ui.GeoTool",{
             if(!json.geolocations[locationsCounter].name){
                 json.geolocations[locationsCounter].name = "???";
             }
-            var result = "<b>"+json.geolocations[locationsCounter].name+"</b><br />";
-            result = result + "<a class='clickLink' href='#' place='"+json.geolocations[locationsCounter].name+"' count='"+json.geolocations[locationsCounter].results.length+"'>"+json.geolocations[locationsCounter].results.length+" "+self.options.linklabel+"</a><br/>";
+            var result = "<b>"+self._escape(json.geolocations[locationsCounter].name)+"</b><br />";
+            result = result + "<a class='clickLink' href='#' place='"+self._escape(json.geolocations[locationsCounter].name)+"' count='"+json.geolocations[locationsCounter].results.length+"'>"+json.geolocations[locationsCounter].results.length+" "+self.options.linklabel+"</a><br/>";
             self._setMarker(lat, lng, result, "archives");
 
         }
@@ -236,8 +235,8 @@ $.widget("ui.GeoTool",{
             if(!json.geolocations[locationsCounter].name){
                 json.geolocations[locationsCounter].name = "???";
             }
-            var result = "<b>"+json.geolocations[locationsCounter].name+"</b><br />";
-            result = result + "<a class='clickLink' href='"+window.location+"&issuedplace="+json.geolocations[locationsCounter].name+"' place="+json.geolocations[locationsCounter].name+"' count='"+json.geolocations[locationsCounter].results.length+"'>"+json.geolocations[locationsCounter].results.length+" "+self.options.linklabel+"</a><br/>";
+            var result = "<b>"+self._escape(json.geolocations[locationsCounter].name)+"</b><br />";
+            result = result + "<a href='"+self._escape(window.location+"&issuedplace="+encodeURIComponent(json.geolocations[locationsCounter].name))+"' place='"+self._escape(json.geolocations[locationsCounter].name)+"' count='"+json.geolocations[locationsCounter].results.length+"'>"+json.geolocations[locationsCounter].results.length+" "+self.options.linklabel+"</a><br/>";
             self._setMarker(lat, lng, result, "archives");
 
         }

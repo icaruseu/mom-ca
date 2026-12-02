@@ -95,7 +95,7 @@ $.widget( "ui.charterItemsToolbar", {
       selectedCollectionName = $(".selected-collections-tree-item", "#dmy-collections-tree").text(),
       selectedCollectionId = $(".selected-collections-tree-item", "#dmy-collections-tree").attr("title"),
       
-      button = $('<button>' + $(document).xrxI18n.translate("publish", "") + ' "' + selectedCollectionName  + '"</button>')
+      button = $('<button></button>').text($(document).xrxI18n.translate("publish", "") + ' "' + selectedCollectionName  + '"')
         .button({
           icons: {
             primary: "ui-icon-gear"

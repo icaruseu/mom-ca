@@ -68,6 +68,11 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
      <xrx:translateflag>true</xrx:translateflag>
    </xrx:processor>
   </xrx:init>
+  <xrx:auth>
+    <xrx:rules>
+      <xrx:rule><xrx:user/><xrx:role>metadata-manager</xrx:role></xrx:rule>
+    </xrx:rules>
+  </xrx:auth>
   <xrx:body>
 		{
 		

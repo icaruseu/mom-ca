@@ -63,7 +63,7 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
   	</xrx:variable>
     <xrx:variable>
       <xrx:name>$myCollectionPrivatePath</xrx:name>
-      <xrx:expression>concat(metadata:base-collection-path('charter','private'),$collection)</xrx:expression>
+      <xrx:expression>metadata:base-collection-path('charter', $collection, 'private')</xrx:expression>
     </xrx:variable> 
   	<xrx:variable>
   		<xrx:name>$feed</xrx:name>
@@ -95,11 +95,16 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
      <xrx:translateflag>false</xrx:translateflag>
    </xrx:processor>
   </xrx:init>
+  <xrx:auth>
+    <xrx:rules>
+      <xrx:rule><xrx:user/><xrx:dbgroup>atom</xrx:dbgroup></xrx:rule>
+    </xrx:rules>
+  </xrx:auth>
   <xrx:body>
     {
     
     let $FondImageUrl := 
-    	if($context = "fond") then(doc(concat(metadata:base-collection-path('fond','public'),$tokenizedId[last()-2],'/',$tokenizedId[last()-1],'/',$tokenizedId[last()-1],'.preferences.xml'))//xrx:param[@name="image-server-base-url"])
+    	if($context = "fond") then(doc(data:uri(concat(metadata:base-collection-path('fond','public'),$tokenizedId[last()-2],'/',$tokenizedId[last()-1],'/',$tokenizedId[last()-1],'.preferences.xml')))//xrx:param[@name="image-server-base-url"])
         else()
         
 let $params := <parameters>

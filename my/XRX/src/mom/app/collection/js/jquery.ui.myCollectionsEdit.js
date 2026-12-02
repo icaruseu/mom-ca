@@ -14,8 +14,7 @@ $.widget( "ui.myCollectionsEdit", {
 
 
   options: {
-    requestRoot: "",
-    userid: ""
+    requestRoot: ""
   },
 
 
@@ -44,7 +43,7 @@ $.widget( "ui.myCollectionsEdit", {
     
     var breadcrumb = $("#dmy-collection-breadcrumb")
         .empty()
-        .append($('<a href="/">MOM-CA</a>'))
+        .append($('<a>MOM-CA</a>').attr("href", this.options.requestRoot + "home"))
         .append($('<span>&#160;&gt;&#160;</span>'));
     
     for(item in items) {

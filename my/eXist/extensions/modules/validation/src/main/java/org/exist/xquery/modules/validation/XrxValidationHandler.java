@@ -39,12 +39,11 @@ public class XrxValidationHandler extends DefaultHandler {
 		setCurrentNodeId();		
 		previousEventType = NODE_ELEMENT_START;
 		
-		System.out.println(qName + " " + getCurrentNodeId());
 	}
 	
 	public void endElement(String uri, String localName, String qName) {
 		
-		if(previousEventType == NODE_ELEMENT_END) levelId.remove(levelId.size() - 1);
+		if(NODE_ELEMENT_END.equals(previousEventType)) levelId.remove(levelId.size() - 1);
 		setCurrentNodeId();
 		if(xrxValidationReport.getCurrentException() != null) 
 			addItem( createValidationReportItem(xrxValidationReport.getCurrentLevel(), xrxValidationReport.getCurrentException()) );
@@ -103,13 +102,13 @@ public class XrxValidationHandler extends DefaultHandler {
 	}
 	
 	private void setCurrentNodeId() {
-		
-		String idString = "";
+
+		StringBuilder sb = new StringBuilder();
 		Iterator<Integer> iter = levelId.iterator();
 		while(iter.hasNext()) {
-			idString += String.valueOf(iter.next());
-			if(iter.hasNext()) idString += ".";
+			sb.append(iter.next());
+			if(iter.hasNext()) sb.append('.');
 		}
-		currentNodeId = idString;		
+		currentNodeId = sb.toString();
 	}
 }

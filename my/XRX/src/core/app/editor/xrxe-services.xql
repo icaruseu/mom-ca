@@ -13,13 +13,21 @@ import module namespace xrxe-conf="http://www.monasterium.net/NS/xrxe-conf" at "
 let $method := request:get-method()
 let $service-name := request:get-parameter("service", "")
 
-let $data := root(request:get-data())/element()
+let $request-data := request:get-data()
+let $data := if($request-data instance of node()) then root($request-data)/element() else ()
 let $xsdloc := xs:string($data/xsdloc[1]/text())
 
 let $annofile := doc("/db/mom-data/metadata.annotation/annotations.xml")
 
+(: the editors load only the schemas stored with the app :)
+let $schema-allowed := matches($xsdloc, '^/db/XRX\.live/[A-Za-z0-9_./-]+\.xsd$') and not(contains($xsdloc, '..'))
+
 let $service :=
-if($service-name!='') then
+if(xmldb:get-current-user() = 'guest') then
+    (response:set-status-code(403), <xrxe:error>login required</xrxe:error>)
+else if($service-name != 'unescape-mixed-content' and not($schema-allowed)) then
+    (response:set-status-code(400), <xrxe:error>unknown schema</xrxe:error>)
+else if($service-name!='') then
 
 if($service-name='unescape-mixed-content') then
 xrxe:get-unescape-mixed-content($data)

@@ -105,11 +105,15 @@ declare function search:all-categories() {
 (:~
   Categories currently selected by the user.
 :)
+(: only known categories, because each becomes a path step of an evaluated query :)
 declare function search:categories-included() {
-    if ($search:categories !='') then
-    tokenize(xmldb:decode($search:categories), ',')
-    else (for $cat in session:get-attribute($search:CATEGORIES)//@key/string()
-     return $cat)
+    let $categories :=
+        if ($search:categories !='') then
+        tokenize(xmldb:decode($search:categories), ',')
+        else (for $cat in session:get-attribute($search:CATEGORIES)//@key/string()
+         return $cat)
+    return
+    $categories[. = (search:all-categories(), 'cei:text')]
 };
 
 
@@ -146,25 +150,6 @@ declare function search:context() {
         return
         if($arch) then replace(xmldb:encode(replace($t, ';', '____')), '____', ';')
         else xmldb:encode($t) 
-};
-
-
-(: ****hier wird der Suchstring für suche1 zusammengesetzt ***
-:)
-declare function search:scope-query-string($metadata-charter-db-base-collection-path) as xs:string {
-
-    (: do we search inside a fond? :)
-    if($search:fond-id != '') then
-    concat('let $context := collection(concat("', $metadata-charter-db-base-collection-path, '", "/', $search:arch-id, '", "/', $search:fond-id, '")) ')
-    
-    (: do we search inside an archive? :)
-    else if($search:arch-id != '') then
-    concat('let $context := collection(concat("', $metadata-charter-db-base-collection-path, '", "/', $search:arch-id, '")) ')
-            
-    (: a global search? :)
-    else 
-    concat('let $context := collection("', $metadata-charter-db-base-collection-path, '") ')
-    
 };
 
 
@@ -308,9 +293,11 @@ declare function search:compile-context($result) {
 
 declare function search:clear-session() {
 
-    for $attr in $search:ATTRIBUTES
-    return
-    session:remove-attribute($attr)
+    if(session:exists()) then
+        for $attr in $search:ATTRIBUTES
+        return
+        session:remove-attribute($attr)
+    else ()
 };
 
 
@@ -337,7 +324,6 @@ declare function search:is-filter-action() {
 declare function search:set-categories($map) {
 
     let $categories := search:compile-categories-xml($map)
-    let $remove := session:remove-attribute($search:CATEGORIES)
     let $set := session:set-attribute($search:CATEGORIES, $categories)
 
     return $categories
@@ -352,7 +338,6 @@ declare function search:set-categories-filtered($map, $categories) {
             search:compile-categories-xml($map)
         else
             $categories
-    let $remove := session:remove-attribute($search:CATEGORIES_FILTERED)
     let $set := session:set-attribute($search:CATEGORIES_FILTERED, $cat)
     return $cat
 };
@@ -361,7 +346,6 @@ declare function search:set-categories-filtered($map, $categories) {
 
 declare function search:set-context($result) {
     let $context := search:compile-context($result)
-    let $remove := session:remove-attribute($search:CONTEXT)
     
     let $set := session:set-attribute($search:CONTEXT, $context)
     return $context
@@ -373,7 +357,6 @@ declare function search:set-context-filtered($result, $context) {
 
     let $ctx := search:compile-context($result)
      
-    let $remove := session:remove-attribute($search:CONTEXT_FILTERED)
    
     let $set := session:set-attribute($search:CONTEXT_FILTERED, $ctx)
 
@@ -384,7 +367,6 @@ declare function search:set-context-filtered($result, $context) {
 
 declare function search:set-query($string) {
 
-    let $remove := session:remove-attribute($search:QUERY)
     let $set := session:set-attribute($search:QUERY, $string || string-join(search:categories-included(), ''))
     return ()
 };
@@ -393,7 +375,6 @@ declare function search:set-query($string) {
 
 declare function search:set-result($result) {
 
-    let $remove := session:remove-attribute($search:RESULT)
     let $set := session:set-attribute($search:RESULT, $result)
     return ()
 };
@@ -402,7 +383,6 @@ declare function search:set-result($result) {
 
 declare function search:set-hits($result-unique) {
 
-    let $remove := session:remove-attribute($search:HITS)
     let $count := count($result-unique)
     let $set := session:set-attribute($search:HITS, 
         <hits xmlns="">
@@ -416,7 +396,6 @@ declare function search:set-hits($result-unique) {
 
 declare function search:set-hits-filtered($result-unique, $count) {
 
-    let $remove := session:remove-attribute($search:HITS_FILTERED)
     let $c := 
         if(empty($count)) then
             count($result-unique)
@@ -478,7 +457,35 @@ return $placeresults
 
 };
 
-(: search:eval2 is called in the widget, the query-string is a full text search in metadata.charter.public in general or 
+(: The evaluated search, shared by all visitors for ten minutes, so that a
+   client without a session, such as a crawler, does not rerun the whole
+   search for every page of a result list. The entry count is small because
+   a broad search holds many nodes. eXist's cache renews an entry's lifetime
+   on every read, so the entry carries its own computation time. :)
+declare function search:cached($key as xs:string, $compute as function() as map(*)) as map(*) {
+    let $create := cache:create('search', map { 'maximumSize': 20, 'expireAfterAccess': 600000 })
+    let $cached := cache:get('search', $key)
+    return
+    if(exists($cached) and search:readable($cached) and $cached('computed') gt current-dateTime() - xs:dayTimeDuration('PT10M')) then $cached
+    else
+        let $computed := map:merge(($compute(), map { 'computed': current-dateTime() }))
+        let $put := cache:put('search', $key, $computed)
+        return $computed
+};
+
+(: Cached values stay tied to the query that computed them. If that query
+   ended with an error after storing them, reading them raises an error,
+   so such an entry is computed again. :)
+declare function search:readable($value) as xs:boolean {
+    try {
+        every $item in $value satisfies
+            if($item instance of map(*)) then every $key in map:keys($item) satisfies search:readable($item($key))
+            else true()
+    }
+    catch * { false() }
+};
+
+(: search:eval2 is called in the widget, the query-string is a full text search in metadata.charter.public in general or
    filtered collections or archives. 
    access to search results: search: is first-action() is the case when the users uses the input form
                              search:is-filter-action() is the case when filters are active
@@ -490,24 +497,23 @@ declare function search:eval2($query-string) {
     else if(search:is-first-action()) then
         let $set := session:set-attribute($search:QUERY_TERM, $search:q)
         (: $search:QUERY_TERM is used to remember if the users called the search:is-first-action() :)
-        let $result := util:eval($query-string)
+        let $search := search:cached(concat('first ', $xrx:lang, ' ', $query-string), function() {
+            let $result := util:eval($query-string)
+            let $map := search:compile-categories-map($result)
+            return map {
+                'result': $result,
+                'categories': search:compile-categories-xml($map),
+                'context': search:compile-context($result)
+            }
+        })
+        let $result := $search('result')
 
-
-
-        let $map := search:compile-categories-map($result)
-        (: the map lists the results and counts the hits :)
-        let $do := search:set-categories($map)
-        (: the map is compiled in xml and saved in a session var $search:CATEGORIES :)
-        let $do := search:set-categories-filtered($map, 
-                  session:get-attribute($search:CATEGORIES))                
-      (: the filtered hits are also set, but are equal to $search:CATEGORIES, 
-      because search:is-first-action() :)
-        let $do := search:set-context($result)
-        (:session vars are set: $search:CONTEXT, which is an xml and lists the right collections and fonds  :)
-        let $do := search:set-context-filtered($result, 
-                session:get-attribute($search:CONTEXT))
-        (:as with the categories also the filtered contexts are set equal to $search:CONTEXT,
-        because search:is-first-action() :)
+        (: the categories with their hit counts, unfiltered and filtered alike in a first action :)
+        let $do := session:set-attribute($search:CATEGORIES, $search('categories'))
+        let $do := session:set-attribute($search:CATEGORIES_FILTERED, $search('categories'))
+        (: the collections and fonds with hits, unfiltered and filtered alike in a first action :)
+        let $do := session:set-attribute($search:CONTEXT, $search('context'))
+        let $do := session:set-attribute($search:CONTEXT_FILTERED, $search('context'))
         (: in the follwing further session vars are set to remember the results:)
         let $do := search:set-query($query-string)
         
@@ -520,13 +526,19 @@ declare function search:eval2($query-string) {
         return ()
 
     else if(search:is-filter-action()) then
-        let $result := util:eval($query-string)
-
-        let $result := if($search:issued-place != "") then
-            search:search-issued-place($result)
-            else($result)
-
-        let $map := search:compile-categories-map($result)
+        (: which categories filter-result excludes depends on the session, so only the evaluation is shared :)
+        let $search := search:cached(concat('filter ', string-join(search:categories(), ','), ' ', $search:issued-place, ' ', $query-string), function() {
+            let $result := util:eval($query-string)
+            let $result := if($search:issued-place != "") then
+                search:search-issued-place($result)
+                else($result)
+            return map {
+                'result': $result,
+                'map': search:compile-categories-map($result)
+            }
+        })
+        let $result := $search('result')
+        let $map := $search('map')
         (: $do does the following: if the user did search:is-first-action() before, then $searchQ (the searchterm in a session var)
          is supposed to be equal to the get-parameter 'q' and the filtered categories are set again,
          if the user copies a query URL or is linked from the archive or collection widget
@@ -587,9 +599,7 @@ declare function search:eval($query-string) {
     else if($query-exists) then 
         
         let $result := util:eval($query-string)
-        let $remove1 := session:remove-attribute('querystring')
         let $set1 := session:set-attribute('querystring', $query-string)
-        let $remove2 := session:remove-attribute('result')
         let $set2 := session:set-attribute('result', $result)
         return session:get-attribute('result')
         

@@ -2,3 +2,11 @@
 docker-compose.yml
 Dockerfile
 README.md
+.env
+build.properties.xml
+jetty.properties
+wrapper.local.conf
+xrx.conf.xml
+localhost
+data
+.XRX.compiler.tmp

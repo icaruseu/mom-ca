@@ -25,8 +25,12 @@ declare variable $xrx-project-relative-path :=
         ''
     );
 
+(: Jetty passes encoded dot segments through, and the forwards below append the rest of the path, so '/jquery/%2e%2e/…' would reach any database resource :)
+if(matches(lower-case(request:get-uri()), '(^|/|\\|%2f|%5c)(\.|%2e){1,2}(/|\\|%2f|%5c|$)')) then
+    (response:set-status-code(404), <status>not found</status>)
+
 (: redirect :)
-if($exist:path = '/') then
+else if($exist:path = '/#XRX_PROJECT_NAME/') then
 <dispatch xmlns="http://exist.sourceforge.net/NS/exist">
     <redirect url="/#XRX_PROJECT_NAME/home"/>
 </dispatch>
@@ -34,52 +38,65 @@ if($exist:path = '/') then
 (: resources :)
 else if(starts-with($exist:path, '/icon/')) then
 <dispatch xmlns="http://exist.sourceforge.net/NS/exist">
-    <forward url="{ $xrx-relative-path }core/res/tango-icon-theme/32x32/{ substring-after($exist:path, '/icon/') }"/>
+    <forward url="{ $xrx-relative-path }core/res/tango-icon-theme/32x32/{ substring-after($exist:path, '/icon/') }">
+        <set-header name="Cache-Control" value="public, max-age=2592000"/>
+    </forward>
 </dispatch>
 
 else if(starts-with($exist:path, '/jssaxparser/')) then
 <dispatch xmlns="http://exist.sourceforge.net/NS/exist">
-    <forward url="{ $xrx-relative-path }lib/jssaxparser{ substring-after($exist:path, 'jssaxparser') }"/>
-</dispatch>
-
-else if(starts-with($exist:path, '/jquery/jquery.js')) then
-<dispatch xmlns="http://exist.sourceforge.net/NS/exist">
-    <forward url="{ $xrx-relative-path }lib/jQuery/jquery-1.8.0.js"/>
+    <forward url="{ $xrx-relative-path }lib/jssaxparser{ substring-after($exist:path, 'jssaxparser') }">
+        <set-header name="Cache-Control" value="public, max-age=2592000"/>
+    </forward>
 </dispatch>
 
 else if(starts-with($exist:path, '/jquery/')) then
 <dispatch xmlns="http://exist.sourceforge.net/NS/exist">
-    <forward url="{ $xrx-relative-path }../XRX.res/jquery{ substring-after($exist:path, 'jquery') }"/>
+    <forward url="{ $xrx-relative-path }../XRX.res/jquery{ substring-after($exist:path, 'jquery') }">
+        <set-header name="Cache-Control" value="public, max-age=2592000"/>
+    </forward>
 </dispatch>
 
 else if(starts-with($exist:path, '/codemirror/')) then
 <dispatch xmlns="http://exist.sourceforge.net/NS/exist">
-    <forward url="{ $xrx-relative-path }../XRX.res/codemirror{ substring-after($exist:path, 'codemirror') }"/>
+    <forward url="{ $xrx-relative-path }../XRX.res/codemirror{ substring-after($exist:path, 'codemirror') }">
+        <set-header name="Cache-Control" value="public, max-age=2592000"/>
+    </forward>
 </dispatch>
 
 else if(starts-with($exist:path, '/font/')) then
 <dispatch xmlns="http://exist.sourceforge.net/NS/exist">
-    <forward url="{ concat('../res/font/', $exist:resource) }"/>
+    <forward url="{ concat('../res/font/', $exist:resource) }">
+        <set-header name="Cache-Control" value="public, max-age=2592000"/>
+    </forward>
 </dispatch>
 
 else if(ends-with($exist:resource, '.jpg') or ends-with($exist:resource, '.png') or ends-with($exist:resource, '.gif')) then
 <dispatch xmlns="http://exist.sourceforge.net/NS/exist">
-    <forward url="{ concat('res/img/', $exist:resource) }"/>
+    <forward url="{ concat('res/img/', $exist:resource) }">
+        <set-header name="Cache-Control" value="public, max-age=86400"/>
+    </forward>
 </dispatch>
 
 else if(ends-with($exist:resource, '.xsl')) then
 <dispatch xmlns="http://exist.sourceforge.net/NS/exist">
-    <forward url="{ concat('res/xsl/', $exist:resource) }"/>
+    <forward url="{ concat('res/xsl/', $exist:resource) }">
+        <set-header name="Cache-Control" value="public, max-age=86400"/>
+    </forward>
 </dispatch>
 
 else if(ends-with($exist:resource, '.xsd')) then
 <dispatch xmlns="http://exist.sourceforge.net/NS/exist">
-    <forward url="{ concat('res/xsd/', $exist:resource) }"/>
+    <forward url="{ concat('res/xsd/', $exist:resource) }">
+        <set-header name="Cache-Control" value="public, max-age=86400"/>
+    </forward>
 </dispatch>
 
 else if(ends-with($exist:resource, '.js')) then
 <dispatch xmlns="http://exist.sourceforge.net/NS/exist">
-    <forward url="{ concat('res/js/', $exist:resource) }"/>
+    <forward url="{ concat('res/js/', $exist:resource) }">
+        <set-header name="Cache-Control" value="public, max-age=86400"/>
+    </forward>
 </dispatch>
 
 else if(ends-with($exist:path, 'xrxe-services.xql')) then

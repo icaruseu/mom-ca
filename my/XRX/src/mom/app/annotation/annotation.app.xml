@@ -125,11 +125,6 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
       <xrx:atomid>tag:www.monasterium.net,2011:/mom/service/delete-svg-rect</xrx:atomid>
     </xrx:map>
     <xrx:map>
-      <xrx:uripattern>/service/update-annotation$</xrx:uripattern>
-      <xrx:mode>service</xrx:mode>
-      <xrx:atomid>tag:www.monasterium.net,2011:/mom/service/update-annotation</xrx:atomid>
-    </xrx:map>
-    <xrx:map>
       <xrx:uripattern>/service/get-cropped-annos-images$</xrx:uripattern>
       <xrx:mode>service</xrx:mode>
       <xrx:atomid>tag:www.monasterium.net,2011:/mom/service/get-cropped-annos-images</xrx:atomid>

@@ -82,6 +82,15 @@ declare function skos-edit:get-vocab-filename($atomid as xs:string) as xs:string
         $vocab-name
 };
 
+(: the caller's own vocabulary of that name, or nothing for a name that would leave the caller's vocabulary collection :)
+declare function skos-edit:private-vocabulary($vocab-name as xs:string?) as document-node()? {
+
+    let $names := ($vocab-name, try { xmldb:decode($vocab-name) } catch * { '..' })
+    return
+    if (empty($vocab-name) or (some $name in $names satisfies (matches($name, '[/\\]') or $name = ('', '.', '..')))) then ()
+    else doc(concat(metadata:base-collection-path('controlledVocabulary', 'private'), $vocab-name, '.xml'))
+};
+
 (: check well-formedness of an XML element:)
 declare function skos-edit:is-wellformed($xml as element()){
     try { $xml/* } catch * { <error>{ $err:description }</error> }

@@ -55,7 +55,7 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
 			</xf:instance>
 			
 			<xf:submission id="sremove-account"
-				action="{ conf:param('request-root') }service/remove-account"
+				action="{ $xrx:localhost-request-base-url }service/remove-account"
 				method="post" 
 				replace="instance" 
 				instance="iresponse"/>

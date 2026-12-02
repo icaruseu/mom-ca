@@ -68,11 +68,11 @@ along with VdU/VRET. If not, see http://www.gnu.org/licenses.
     <!-- file info -->
     <xrx:variable>
       <xrx:name>$fileuri</xrx:name>
-      <xrx:expression>xmldb:decode($data//*:fileuri/text())</xrx:expression>
+      <xrx:expression>if($data//*:fileuri/text()) then xmldb:decode($data//*:fileuri/text()) else ''</xrx:expression>
     </xrx:variable>
     <xrx:variable>
       <xrx:name>$url</xrx:name>
-      <xrx:expression>xs:anyURI(concat('http://localhost:', conf:param('jetty-port'), $fileuri))</xrx:expression>
+      <xrx:expression>chimport:upload-url($fileuri)</xrx:expression>
     </xrx:variable>
     <!-- import util -->
     <xrx:variable>
@@ -123,7 +123,7 @@ along with VdU/VRET. If not, see http://www.gnu.org/licenses.
     </xrx:variable>
     <xrx:variable>
       <xrx:name>$validation-report</xrx:name>
-      <xrx:expression>data:validate($data-transformed, $schema)</xrx:expression>
+      <xrx:expression>chimport:validate-transformed($data-transformed, $schema)</xrx:expression>
     </xrx:variable>
     <xrx:variable>
       <xrx:name>$is-valid</xrx:name>
@@ -132,11 +132,31 @@ along with VdU/VRET. If not, see http://www.gnu.org/licenses.
   </xrx:variables>
   <xrx:init>
     <xrx:processor>
+      <xrx:longrunning>true</xrx:longrunning>
       <xrx:translateflag>true</xrx:translateflag>
     </xrx:processor>
   </xrx:init>
+  <xrx:auth>
+    <xrx:rules>
+      <xrx:or>
+        <xrx:rule><xrx:user/><xrx:role>metadata-manager</xrx:role></xrx:rule>
+        <xrx:rule><xrx:user/><xrx:community>{ metadata:atomid('archive', $archid) }</xrx:community></xrx:rule>
+      </xrx:or>
+    </xrx:rules>
+  </xrx:auth>
   <xrx:body>
     {
+    if(empty($data-as-xml)) then
+    <xrx:response status="-1">
+      <xrx:message>
+        <xrx:i18n>
+          <xrx:key>file-not-found</xrx:key>
+          <xrx:default>File not found.</xrx:default>
+        </xrx:i18n>
+      </xrx:message>
+      <xrx:icon>{ conf:param('request-root') }dialog-warning.png</xrx:icon>
+    </xrx:response>
+    else
     let $optimized-validation-report := 
       <report xmlns="">
         { $validation-report//*:status }

@@ -98,7 +98,7 @@ We expect VdU/VRET to be distributed in the future with a license more lenient t
         <td/>
         <td class="button">
           <a class="button">
-            { if($wimport-charters:context = 'browse') then attribute href { 'import-charters-howto?type=SQL' } else attribute href { concat($wimport-charters:jetty-base-url, 'sql-import') } }
+            { if($wimport-charters:context = 'browse') then attribute href { 'import-charters-howto?type=SQL' } else attribute href { 'sql-import' } }
             <xrx:i18n>
               <xrx:key>sql-import</xrx:key>
               <xrx:default>SQL import</xrx:default>

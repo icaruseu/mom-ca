@@ -34,8 +34,6 @@ module namespace role="http://www.monasterium.net/NS/role";
 :)
 declare namespace xrx="http://www.monasterium.net/NS/xrx";
 
-import module namespace user="http://www.monasterium.net/NS/user"
-    at "../user/user.xqm";
 import module namespace atom="http://www.w3.org/2005/Atom"
     at "../data/atom.xqm";
 import module namespace member="http://www.monasterium.net/NS/member"
@@ -139,23 +137,24 @@ declare function role:remove($userid as xs:string, $roleid as xs:string) as elem
         $document/xrx:roles
 };
 (: get the user specific document :)
-declare function role:document($userid as xs:string) as node() {
+declare function role:document($userid as xs:string) as document-node() {
 
-    let $existing-document := root(user:home-collection($userid)/xrx:roles)
+    let $documents := member:documents($userid, $role:object-type)
     return
-    if(exists($existing-document)) then 
-        $existing-document
-    else
-        root(
-            <xrx:roles xmlns="http://www.monasterium.net/NS/xrx">
-                <xrx:role/>
-            </xrx:roles>
-        )
+    document {
+        <xrx:roles xmlns="http://www.monasterium.net/NS/xrx">
+            {
+                let $roles := distinct-values($documents/xrx:roles/xrx:role[normalize-space(.) != ''])
+                return
+                if (exists($roles)) then for $role in $roles return <xrx:role>{ $role }</xrx:role> else <xrx:role/>
+            }
+        </xrx:roles>
+    }
 };
 (: check if the user already has this role :)
 declare function role:exists($userid as xs:string, $roleid as xs:string) as xs:boolean {
     
-    exists(user:home-collection($userid)//xrx:role[.=$roleid])
+    exists(member:documents($userid, $role:object-type)/xrx:roles/xrx:role[.=$roleid])
 };
 (:
     hand over a list of userids which shall 

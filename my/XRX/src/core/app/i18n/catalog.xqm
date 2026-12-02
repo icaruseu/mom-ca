@@ -24,20 +24,22 @@ We expect VdU/VRET to be distributed in the future with a license more lenient t
 
 module namespace catalog="http://www.monasterium.net/NS/catalog";
 
-declare namespace i18n="http://www.monasterium.net/NS/i18n";
+declare namespace xrx="http://www.monasterium.net/NS/xrx";
 
 import module namespace conf="http://www.monasterium.net/NS/conf"
     at "../xrx/conf.xqm";
 import module namespace atom="http://www.w3.org/2005/Atom"
     at "../data/atom.xqm";
-import module namespace xrx="http://www.monasterium.net/NS/xrx"
-    at "../xrx/xrx.xqm";
+import module namespace i18n="http://www.monasterium.net/NS/i18n"
+    at "i18n.xqm";
+
+declare variable $catalog:app-collection := collection($conf:db-base-collection-path);
 
 declare variable $catalog:catalogs := conf:param('xrx-i18n-catalogs');
 
 declare function catalog:update() {
 
-    let $apps := $xrx:live-project-db-base-collection/xrx:app
+    let $apps := $catalog:app-collection/xrx:app
     return
     <xrx:updated>
         <xrx:new>
@@ -54,65 +56,7 @@ declare function catalog:update() {
             </xrx:app>
             }
         </xrx:new>
-        <xrx:nonactive>
-            { 
-            let $nonactive-messages := catalog:nonactive-messages()
-            return
-            catalog:mark-nonactive($nonactive-messages)
-            }
-        </xrx:nonactive>
     </xrx:updated>
-};
-
-declare function catalog:mark-nonactive($nonactive-messages as element()*) {
-
-    let $xslt := 
-    <xsl:stylesheet xmlns:xsl="http://www.w3.org/1999/XSL/Transform" 
-        xmlns:xrx="http://www.monasterium.net/NS/xrx" 
-        version="1.0">
-      <xsl:template match="xrx:i18n">
-        <xsl:element name="xrx:i18n">
-          <xsl:attribute name="activeflag">false</xsl:attribute>
-          <xsl:copy-of select="*"/>
-        </xsl:element>
-      </xsl:template>
-      <xsl:template match="@*|*" priority="-2">
-        <xsl:copy>
-          <xsl:apply-templates select="@*|node()" />
-        </xsl:copy>
-      </xsl:template>
-    </xsl:stylesheet>  
-    for $message in $nonactive-messages
-    let $message-key := xs:string($message/xrx:key/text())
-    let $entries := $i18n:db-base-collection//xrx:key[.=$message-key]/ancestor::atom:entry
-    return
-        for $entry in $entries
-        return
-        if(exists($entries//xrx:i18n[@activeflag='false'])) then ()
-        else
-            let $feed := substring-after(util:collection-name($entry), conf:param('atom-db-base-uri'))
-            let $entry-name := util:document-name($entry)
-            let $entry := transform:transform($entry, $xslt, ())
-            let $put := atom:PUT($feed, $entry-name, $entry)
-            return
-            <xrx:post>
-              <xrx:feed>{ $feed }</xrx:feed>
-              <xrx:entryname>{ $entry-name }</xrx:entryname>
-              <xrx:entry>{ $entry }</xrx:entry>
-            </xrx:post>    
-};
-
-declare function catalog:nonactive-messages() as element()* {
-    
-    let $first-lang := (xmldb:get-child-collections($i18n:db-base-collection-path))[1]
-    let $first-path := concat($i18n:db-base-collection-path, $first-lang)
-    let $messages := collection($first-path)//xrx:i18n
-    return
-    for $message in $messages
-    let $key := $message/xrx:key/text()
-    return
-    if(not($xrx:live-project-db-base-collection//xrx:i18n[xrx:key=$key])) then $message
-    else ()
 };
 
 declare function catalog:update($catalog-name as xs:string, $messages as element(xrx:i18n)*) {
@@ -177,12 +121,14 @@ declare function catalog:new-entry($lang-key as xs:string, $message as element(x
 
 declare function catalog:new-messages($app-db-base-collection) as element()* {
 
+    let $catalog-keys := distinct-values($i18n:db-base-collection//xrx:key)
     let $new-messages :=
         for $message in $app-db-base-collection//xrx:i18n
         let $key := xs:string($message/xrx:key/text())
         return
-        if($key = '' or not($key)) then ()
-        else if($i18n:db-base-collection//xrx:key[.=$key]) then ()
+        (: a key with an enclosed expression is computed when the page is built :)
+        if($key = '' or not($key) or contains($key, '{')) then ()
+        else if($key = $catalog-keys) then ()
         else catalog:new-message($message)
     return
     catalog:distinct-messages($new-messages)

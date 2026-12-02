@@ -110,7 +110,7 @@ $.widget( "ui.myCollectionsBookmarks", {
                var div = $('<div></div>')
                  .addClass(uiMyCollectionItemDraggableHelperClass)
                  .addClass("ui-corner-all")
-                 .html("<span>Start a new version of</span><br/><span>'" + title + "'</span>");
+                 .append($("<span>Start a new version of</span>"), $("<br/>"), $("<span></span>").text("'" + title + "'"));
                return div; 
              },
              handle: ".ui-icon",

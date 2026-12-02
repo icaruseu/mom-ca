@@ -39,15 +39,6 @@ lenient towards the inclusion of components into other systems, once
 it leaves the active development stage.
   </xrx:licence>
   <xrx:variables>
-    <!-- config for using exist caches -->
-    <xrx:variable>
-		  <xrx:name>$options</xrx:name>
-		  <xrx:expression>map { "maximumSize": "1000"}</xrx:expression>
-	  </xrx:variable>
-    <xrx:variable>
-        <xrx:name>$cache</xrx:name>
-        <xrx:expression>cache:create("liveview", $options)</xrx:expression>
-    </xrx:variable>
     <!-- charter context: collection or fond? -->
     <xrx:variable>
       <xrx:name>$wcharter:context</xrx:name>
@@ -68,7 +59,7 @@ it leaves the active development stage.
     <xrx:variable>
       <xrx:name>$wcharter:default-url</xrx:name>
       <xrx:expression>
-        concat(conf:param('request-root'), substring-after($wcharter:atom-id, 'charter/'))
+        concat(conf:param('request-root'), substring-after($wcharter:atom-id, 'charter/', 'http://www.w3.org/2005/xpath-functions/collation/codepoint'))
       </xrx:expression>
     </xrx:variable>
     <!-- init metadata database collections -->
@@ -99,13 +90,21 @@ it leaves the active development stage.
       <xrx:expression>mycollection:linked-fond-charter-base-collection($wcharter:metadata-collection-collection)</xrx:expression>
     </xrx:variable>
     <xrx:variable>
-      <xrx:name>$wcharter:metadata-charter-collection</xrx:name>
+      <xrx:name>$wcharter:metadata-charter-collection-path</xrx:name>
       <xrx:expression>
         if($wcharter:context = 'fond') then
-          metadata:base-collection('charter', ($charter:rarchiveid, $charter:rfondid), 'public')
+          metadata:base-collection-path('charter', ($charter:rarchiveid, $charter:rfondid), 'public')
         else if(($wcharter:context = 'collection')or ($wcharter:context = 'mycollection')) then
-          metadata:base-collection('charter', $charter:rcollectionid, 'public')
-        else 
+          metadata:base-collection-path('charter', $charter:rcollectionid, 'public')
+        else ()
+      </xrx:expression>
+    </xrx:variable>
+    <xrx:variable>
+      <xrx:name>$wcharter:metadata-charter-collection</xrx:name>
+      <xrx:expression>
+        if(exists($wcharter:metadata-charter-collection-path)) then
+          collection($wcharter:metadata-charter-collection-path)
+        else
           $wcharter:linked-fond-charter-collection
       </xrx:expression>
     </xrx:variable>
@@ -248,20 +247,34 @@ it leaves the active development stage.
     </xrx:variable>
     <!-- the charter and its siblings -->
     <xrx:variable>
+      <xrx:name>$wcharter:ordered</xrx:name>
+      <xrx:expression>exists($wcharter:metadata-charter-collection-path) and $xrx:tokenized-uri[last()] = 'charter'</xrx:expression>
+    </xrx:variable>
+    <xrx:variable>
+      <xrx:name>$wcharter:order</xrx:name>
+      <xrx:expression>if($wcharter:ordered) then charter:public-order($wcharter:metadata-charter-collection-path, $wcharter:private-charter) else ()</xrx:expression>
+    </xrx:variable>
+    <xrx:variable>
       <xrx:name>$wcharter:charters</xrx:name>
-      <xrx:expression>charter:get-charter-list($wcharter:metadata-charter-collection, $xrx:tokenized-uri[last()], $xrx:user-xml)</xrx:expression>
+      <xrx:expression>if($wcharter:ordered) then () else charter:get-charter-list($wcharter:metadata-charter-collection, $xrx:tokenized-uri[last()], $xrx:user-xml)</xrx:expression>
     </xrx:variable>
     <xrx:variable>
       <xrx:name>$wcharter:count</xrx:name>
-      <xrx:expression>count($wcharter:charters)</xrx:expression>
-    </xrx:variable>
-    <xrx:variable>
-      <xrx:name>$wcharter:next-and-previous</xrx:name>
-      <xrx:expression>charter:next-and-previous($wcharter:charters, $wcharter:private-charter, $wcharter:count, $wcharter:atom-id, $xrx:tokenized-uri[last()])</xrx:expression>
+      <xrx:expression>if($wcharter:ordered) then count($wcharter:order) else count($wcharter:charters)</xrx:expression>
     </xrx:variable>
     <xrx:variable>
       <xrx:name>$wcharter:pos</xrx:name>
-      <xrx:expression>charter:position($wcharter:charters, $wcharter:private-charter, $xrx:user-xml, $wcharter:atom-id, $xrx:tokenized-uri[last()])</xrx:expression>
+      <xrx:expression>
+        if($wcharter:ordered) then index-of($wcharter:order, charter:relative-path($wcharter:metadata-charter-collection-path, $wcharter:private-charter))[1]
+        else charter:position($wcharter:charters, $wcharter:private-charter, $xrx:user-xml, $wcharter:atom-id, $xrx:tokenized-uri[last()])
+      </xrx:expression>
+    </xrx:variable>
+    <xrx:variable>
+      <xrx:name>$wcharter:next-and-previous</xrx:name>
+      <xrx:expression>
+        if($wcharter:ordered) then charter:order-neighbors($wcharter:order, $wcharter:metadata-charter-collection-path, $wcharter:pos)
+        else charter:next-and-previous($wcharter:charters, $wcharter:private-charter, $wcharter:count, $wcharter:atom-id, $xrx:tokenized-uri[last()])
+      </xrx:expression>
     </xrx:variable>
     <!-- back link to fond or collection -->
     <xrx:variable>
@@ -838,6 +851,34 @@ p#first {{
 #copy-charter-popUp{{
  }}
 
+/* The skin's rules follow these in the compiled stylesheet, so each
+   print selector starts with html to outweigh them. */
+@media print {{
+  @page {{ margin: 2cm 1.8cm; font-family: "Trebuchet MS", sans-serif; font-size: 8pt; }}
+  html #header, html #navigation, html #default-footer, html #prev-next, html #downloads, html .actions,
+  html #graphicheader, html #graphics, html #change-image-links, html #imageviewerurls, html #viewport,
+  html #zoomerbar, html #open-image-tool-button, html #image-tool-widget, html #copy-legal-popUp,
+  html #select-collection-popUp, html #copy-charter-popUp, html #enhancedView,
+  html .image-tools-link, html .xrx-data-messages, html #noteBobble-1, html button, html input,
+  html select, html textarea, html script {{ display: none !important; }}
+  html #howToCite {{ display: block !important; }}
+  html span[style="color:white"] {{ visibility: hidden; }}
+  html body, html #main, html #content, html #inner-content, html #charter {{
+    position: static; left: auto; float: none; width: auto; min-height: 0; margin: 0; padding: 0; background: none;
+  }}
+  html body {{ font-size: 10pt; color: black; }}
+  html body, html #formWrapper {{ height: auto !important; overflow: visible !important; }}
+  html #idno-num {{ float: none !important; text-align: center; font-size: 18px; margin: 0 0 0.5cm 0; }}
+  html #issued {{ text-align: right; }}
+  html #abstract {{ margin: 0 0 0 5pt; }}
+  html #biblabstract, html #bibltenor {{ font-size: 8pt; margin-left: 10pt; }}
+  html #witList, html .witness-text {{ font-size: 10pt; font-style: italic; margin-left: 30pt; }}
+  html #tenor {{ text-indent: 10mm; line-height: 15pt; margin: 10pt 0 0 5pt; }}
+  html .note {{ font-size: 8pt; line-height: 12pt; }}
+  html .cei-corr[title]::after {{ content: " [" attr(title) "]"; font-size: 8pt; }}
+  html a {{ color: black; text-decoration: none; }}
+  html #diplomaticAnalysis, html #index {{ page-break-before: auto; }}
+}}
 
       </style>
   </xrx:csss>
@@ -860,8 +901,8 @@ p#first {{
     <xrx:resource>tag:www.monasterium.net,2011:/mom/resource/js/charter</xrx:resource>
   </xrx:jss>
   <xrx:model>
-    { bookmark:model(conf:param('request-root')) }
-    { publication:model(conf:param('request-root')) }
+    { bookmark:model() }
+    { publication:model() }
   </xrx:model>
   <xrx:divs>
      <xrx:div>
@@ -949,8 +990,10 @@ p#first {{
       <xrx:key>signature</xrx:key>
       <xrx:view>
         <div data-demoid="33f114f7-83e4-48b4-af9b-c2ba8ef8d59c">
+          <style type="text/css">@media print {{ @page {{ @top-left {{ content: "{ replace(string-join(('Monasterium.net', if($wcharter:context = 'fond') then ($charter:rarchiveid, $charter:rfondid) else $charter:rcollectionid), ' – '), '"', '\\"') }"; }} @bottom-center {{ content: "{ replace(concat(i18n:value('data-from-monasterium', $xrx:lang, 'Data from Monasterium.net'), ' – ', $xrx:http-request-root, substring-after($wcharter:atom-id, 'charter/', 'http://www.w3.org/2005/xpath-functions/collation/codepoint'), '/charter'), '"', '\\"') }"; }} @bottom-right {{ content: counter(page); }} }} }}</style>
+          <script type="text/javascript">if (window.location.hash === '#print') {{ window.addEventListener('load', function () {{ window.print(); }}); }}</script>
           {
-          if(starts-with($charter:rfondid,'MIB')) then
+          if(starts-with($charter:rfondid,'MIB', 'http://www.w3.org/2005/xpath-functions/collation/codepoint')) then
           (
           <div class="idno" data-demoid="6f6cc228-df0d-43ac-91c1-46c7a54a52e7" id="idno-num" style="float:left">
             {
@@ -1045,9 +1088,9 @@ p#first {{
            let $src := if ($urkunde//atom:link/@ref) then data($urkunde//atom:link/@ref) else()        
            let $interpretationstest := if ($src != '')then
            <div class="interpretation"><p><xrx:i18n><xrx:key>interpretation</xrx:key><xrx:default>This charter is an interpretation of</xrx:default></xrx:i18n> :<br/>{ for $i in $src
-           let $teil := substring-after($i, 'charter/')
+           let $teil := substring-after($i, 'charter/', 'http://www.w3.org/2005/xpath-functions/collation/codepoint')
            return
-           <span style="display:block"><a href="{concat(conf:param('request-root'), $teil, '/charter')}">{substring-after($teil, '/')}</a></span>
+           <span style="display:block"><a href="{concat(conf:param('request-root'), $teil, '/charter')}">{substring-after($teil, '/', 'http://www.w3.org/2005/xpath-functions/collation/codepoint')}</a></span>
            
            }</p></div>
 
@@ -1067,10 +1110,10 @@ p#first {{
               <xrx:default>Download XML</xrx:default>
             </xrx:i18n>
           </a>
-          <a href="{ conf:param('request-root')}service/pdf-export?id={ xmldb:encode($wcharter:atom-id) }&amp;lang={ $xrx:lang }" target="blank">
+          <a href="#print" onclick="window.print(); return false;">
             <xrx:i18n>
-              <xrx:key>pdf-export</xrx:key>
-              <xrx:default>PDF- Export</xrx:default>
+              <xrx:key>print</xrx:key>
+              <xrx:default>Print</xrx:default>
             </xrx:i18n>
           </a>
           {
@@ -1392,19 +1435,10 @@ p#first {{
             <page>
               { template:get('tag:www.monasterium.net,2011:/mom/template/charter-view', false()) }
               { util:expand($wcharter:charter) }
+              { charter:vocabularies($wcharter:charter) }
             </page>
-        (: Check for cached content; if available, use this. Otherwise to transformation and store to cache :)
-          let $cachedContent := cache:get("liveview", $wcharter:atom-id)
-          let $transform := 
-            if($cachedContent) then
-                $cachedContent
-            else
-                let $view := transform:transform($page, $wcharter:xsl, $wcharter:params)
-                let $stored := cache:put("liveview", $wcharter:atom-id, $view)
-                return $view
-          
           return
-          i18n:translate-xml($transform)
+          i18n:translate-xml(transform:transform($page, $wcharter:xsl, $wcharter:params))
            
         }      
         <xrx:div>how-to-cite</xrx:div> 

@@ -125,6 +125,7 @@ We expect VdU/VRET to be distributed in the future with a license more lenient t
    		<div id="map"></div>
             <div class="loader inactive">Loading Map Please Wait</div>
           </div>
-		<script type="text/javascript">$(document).ready(function(){{$("#map").GeoTool({{requestroot:"{conf:param('request-root')}", serviceLink: "{conf:param('request-root')}service/{$serviceName}", imageLink: "{$imagelink}", mode: "{$mode}", collection: "{$collection-path}", linklabel: "{$linklabel}", lat: "{xs:float($lat)}", lng: "{xs:float($lng)}", zoom:"{xs:integer($zoom)}"}});}});</script>
+		<!-- a hidden map loads its markers only when it is first shown (event show-map) -->
+		<script type="text/javascript">$(document).ready(function(){{var init = function(){{$("#map").GeoTool({{requestroot:"{conf:param('request-root')}", serviceLink: "{conf:param('request-root')}service/{$serviceName}", imageLink: "{$imagelink}", mode: "{$mode}", collection: "{$collection-path}", linklabel: "{$linklabel}", lat: "{xs:float($lat)}", lng: "{xs:float($lng)}", zoom:"{xs:integer($zoom)}"}});}}; if($("#map").is(":visible")) init(); else $("#map").one("show-map", init);}});</script>
   </xrx:view>
 </xrx:widget>

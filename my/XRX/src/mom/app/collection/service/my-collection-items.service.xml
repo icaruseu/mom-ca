@@ -49,6 +49,11 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
      <xrx:serializeas>method=text media-type=text/plain</xrx:serializeas>
    </xrx:processor>
   </xrx:init>
+  <xrx:auth>
+    <xrx:rules>
+      <xrx:rule><xrx:user/><xrx:dbgroup>atom</xrx:dbgroup></xrx:rule>
+    </xrx:rules>
+  </xrx:auth>
   <xrx:body>
     {
       let $json :=
@@ -79,7 +84,7 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
             let $base-collection-linked-charter := if(count($uri-tokens-linked-charter) gt 0) then metadata:base-collection('charter', $uri-tokens-linked-charter, 'public') else ()
             let $entry-linked-charter := if(count($base-collection-linked-charter) gt 0) then $base-collection-linked-charter//atom:id[.=$atomid-linked-charter]/parent::atom:entry else ()
             let $version-of-title := if(count($uri-tokens-linked-charter) gt 0) then string-join(($uri-tokens-linked-charter, $objectid-linked-charter), ' | ') else ''
-            let $version-of-link :=  if($atomid-linked-charter) then concat(conf:param('request-root'), substring-after($atomid-linked-charter, '/charter/'), '/charter') else ""
+            let $version-of-link :=  if($atomid-linked-charter) then concat(conf:param('request-root'), substring-after($atomid-linked-charter, '/charter/', 'http://www.w3.org/2005/xpath-functions/collation/codepoint'), '/charter') else ""
             let $just-linked := xs:string(exists($entry/atom:content/@src))
             order by $date
             return

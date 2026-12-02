@@ -33,7 +33,7 @@ import module namespace xrx="http://www.monasterium.net/NS/xrx"
 declare namespace app="http://www.w3.org/2007/app";
 
 declare variable $atom:group-name := 'atom';
-declare variable $atom:default-permission := 'rwxrwxrwx';
+declare variable $atom:default-permission := 'rwxrwxr-x';
 declare variable $atom:db-base-uri := conf:param('atom-db-base-uri');
 declare variable $atom:db-base-collection := collection($atom:db-base-uri);
 declare variable $atom:data := ();
@@ -87,11 +87,6 @@ declare function atom:create-collections($collection) {
     <null/>
 };
 
-declare function atom:auth-by-group($group) {
-
-    true()
-};
-
 declare function atom:entry-to-update($element) {
     element {node-name($element)}
     {
@@ -128,15 +123,42 @@ declare function atom:entry-to-create($element) {
     }
 };
 
+(: 
+    only published entries, because the path comes from the request. The
+    ETag lets caches keep an entry and revalidate it.
+:)
 declare function atom:GET() {
-    let $entry := doc(concat('xmldb:exist://', xmldb:encode(xmldb:decode(concat($atom:db-base-uri, $atom:feed)))))
+    let $path := xmldb:decode(concat($atom:db-base-uri, $atom:feed))
+    let $user-home := conf:param('xrx-user-db-base-uri')
+    (: entries in a user's home, such as private collections, only for that user :)
+    let $owner := if(starts-with($path, $user-home)) then xmldb:decode(tokenize(substring-after($path, $user-home), '/')[1]) else ()
+    let $entry :=
+        if(tokenize($path, '/') = ('.', '..') or (exists($owner) and $owner != xmldb:get-current-user())) then ()
+        else doc(concat('xmldb:exist://', xmldb:encode($path)))
     return
-    if(local-name($entry/atom:*) = 'entry') then
-        if($entry/atom:entry/app:control/app:draft/text()='no') then
+    if($entry/atom:entry/app:control/app:draft/text() = 'no') then
+        let $changed := xmldb:last-modified(util:collection-name($entry), util:document-name($entry))
+        let $etag := concat('"atom-', translate(string($changed), ':-T.+Z', ''), '"')
+        let $none-match := for $tag in tokenize(request:get-header('If-None-Match'), ',') return replace(normalize-space($tag), '^W/', '')
+        return
+        if($etag = $none-match) then response:set-status-code(304)
+        else
+        (
+            response:set-header('ETag', $etag),
+            response:set-header('Cache-Control', 'no-cache'),
             $entry
-        else <atom:null/>
-    else if(not($entry)) then <atom:null/>
-    else $entry
+        )
+    else <atom:null/>
+};
+
+(: 
+    the collection an entry is written to. Collection and entry names come
+    from requests, so a parent segment, also once more decoded, is refused.
+:)
+declare function atom:base-collection($collection as xs:string?, $resource as xs:string?) as xs:string {
+    if(some $segment in (tokenize(string-join(($collection, $resource), '/'), '/'), try { tokenize(xmldb:decode(string-join(($collection, $resource), '/')), '/') } catch * { () }) satisfies $segment = '..') then
+        error(xs:QName('atom:path'), 'Parent segments are not allowed in entry paths.')
+    else concat($atom:db-base-uri, $collection)
 };
 
 declare function atom:PUT($data) {
@@ -146,30 +168,26 @@ declare function atom:PUT($data) {
 
 declare function atom:PUT($collection, $resource, $data) {
 
-    let $base-collection := concat($atom:db-base-uri, $collection)
+    let $base-collection := atom:base-collection($collection, $resource)
     return
-    if(atom:auth-by-group($atom:group-name)) then
-        let $entry-to-update := atom:entry-to-update($data/root()/*)
-        let $store := system:as-user('admin', conf:param('dba-password'), xmldb:store($base-collection, $resource, $entry-to-update))
-        let $uri := concat($base-collection, '/', $resource)
-        let $set-permissions := system:as-user('admin', conf:param('dba-password'), atom:set-permissions($uri) )
-        return
-        $entry-to-update
-    else()
+    let $entry-to-update := atom:entry-to-update($data/root()/*)
+    let $store := system:as-user('admin', conf:param('dba-password'), xmldb:store($base-collection, $resource, $entry-to-update))
+    let $uri := concat($base-collection, '/', $resource)
+    let $set-permissions := system:as-user('admin', conf:param('dba-password'), atom:set-permissions($uri) )
+    return
+    $entry-to-update
 };
 
 declare function atom:PUTSILENT($collection, $resource, $data) {
     
-    let $base-collection := concat($atom:db-base-uri, $collection)
+    let $base-collection := atom:base-collection($collection, $resource)
     return
-    if(atom:auth-by-group($atom:group-name)) then
-        let $entry-to-update := $data/root()/*
-        let $store := xmldb:store($base-collection, $resource, $entry-to-update)
-        let $uri := concat($base-collection, '/', $resource)
-        let $set-permissions := atom:set-permissions($uri)
-        return
-        $entry-to-update
-    else()
+    let $entry-to-update := $data/root()/*
+    let $store := xmldb:store($base-collection, $resource, $entry-to-update)
+    let $uri := concat($base-collection, '/', $resource)
+    let $set-permissions := atom:set-permissions($uri)
+    return
+    $entry-to-update
 };
 
 declare function atom:POST($data) {
@@ -179,60 +197,45 @@ declare function atom:POST($data) {
 
 declare function atom:POST($collection, $resource, $data) {
 
-    let $base-collection := concat($atom:db-base-uri, $collection)
+    let $base-collection := atom:base-collection($collection, $resource)
     return
-    if(atom:auth-by-group($atom:group-name)) then
-        let $entry-to-create := atom:entry-to-create($data/root()/*)
-        let $collection-available := xmldb:collection-available($base-collection)
-        let $create-collection := 
-            if(not($collection-available)) then atom:create-collections($base-collection) 
-            else()
-        let $create := system:as-user('admin', conf:param('dba-password'), xmldb:store($base-collection, $resource, $entry-to-create))
-        let $uri := concat($base-collection, '/', $resource)
-        let $set-permissions := system:as-user('admin', conf:param('dba-password'), atom:set-permissions($uri))
-        return
-        $entry-to-create
-    else()
+    let $entry-to-create := atom:entry-to-create($data/root()/*)
+    let $collection-available := xmldb:collection-available($base-collection)
+    let $create-collection := 
+        if(not($collection-available)) then atom:create-collections($base-collection) 
+        else()
+    let $create := system:as-user('admin', conf:param('dba-password'), xmldb:store($base-collection, $resource, $entry-to-create))
+    let $uri := concat($base-collection, '/', $resource)
+    let $set-permissions := system:as-user('admin', conf:param('dba-password'), atom:set-permissions($uri))
+    return
+    $entry-to-create
 };
 
 declare function atom:POSTSILENT($collection, $resource, $data) {
 
-    let $base-collection := concat($atom:db-base-uri, $collection)
+    let $base-collection := atom:base-collection($collection, $resource)
     return
-    if(atom:auth-by-group($atom:group-name)) then
-        let $entry-to-create := $data/root()/*
-        let $collection-available := xmldb:collection-available($base-collection)
-        let $create-collection := 
-            if(not($collection-available)) then atom:create-collections($base-collection) 
-            else()
-        let $create := xmldb:store($base-collection, $resource, $entry-to-create)
-        let $uri := concat($base-collection, '/', $resource)
-        let $set-permissions := atom:set-permissions($uri)
-        return
-        $entry-to-create
-    else()
-};
-
-declare function atom:DELETE() {
-
-    atom:DELETE($atom:collection, $atom:resource)
+    let $entry-to-create := $data/root()/*
+    let $collection-available := xmldb:collection-available($base-collection)
+    let $create-collection := 
+        if(not($collection-available)) then atom:create-collections($base-collection) 
+        else()
+    let $create := xmldb:store($base-collection, $resource, $entry-to-create)
+    let $uri := concat($base-collection, '/', $resource)
+    let $set-permissions := atom:set-permissions($uri)
+    return
+    $entry-to-create
 };
 
 declare function atom:DELETE($collection, $resource) {
     
-    let $base-collection := concat($atom:db-base-uri, $collection)
+    let $base-collection := atom:base-collection($collection, $resource)
     return
-    if(atom:auth-by-group($atom:group-name)) then
-        let $delete := xmldb:remove($base-collection, $resource)
-        return
-        ()
-    else()
+    let $delete := xmldb:remove($base-collection, $resource)
+    return
+    ()
 };
 
-declare function atom:DELETE($collection) {
-
-        ()
-};
 
 declare function atom:entry-to-contribute($data) {
 
@@ -298,17 +301,15 @@ declare function atom:CONTRIBUTE($data) {
     atom:CONTRIBUTE($atom:collection, $atom:resource, $data)
 };
 
-declare function atom:CONTRIBUTE($feed as xs:string, $entry-name as xs:string, $data as element(atom:entry)) {
+declare function atom:CONTRIBUTE($feed as xs:string, $entry-name as xs:string, $data as node()) {
 
-    let $base-collection := concat($atom:db-base-uri, $feed)
+    let $base-collection := atom:base-collection($feed, $entry-name)
     return
-    if(atom:auth-by-group($atom:group-name)) then
-        let $entry-to-update := atom:entry-to-contribute($data/root()/*)
-        let $store := xmldb:store($base-collection, $entry-name, $entry-to-update)
-        let $uri := concat($base-collection, '/', $entry-name)
-        let $set-permissions := atom:set-permissions($uri)
-        return
-        $entry-to-update
-    else()    
+    let $entry-to-update := atom:entry-to-contribute($data/root()/*)
+    let $store := xmldb:store($base-collection, $entry-name, $entry-to-update)
+    let $uri := concat($base-collection, '/', $entry-name)
+    let $set-permissions := atom:set-permissions($uri)
+    return
+    $entry-to-update
 };
 

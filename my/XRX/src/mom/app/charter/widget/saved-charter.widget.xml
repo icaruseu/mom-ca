@@ -56,7 +56,7 @@ it leaves the active development stage.
     <xrx:variable>
       <xrx:name>$wcharter:default-url</xrx:name>
       <xrx:expression>
-        concat('http://monasterium.net/mom/', substring-after($wcharter:atom-id, 'charter/'))
+        concat('http://monasterium.net/mom/', substring-after($wcharter:atom-id, 'charter/', 'http://www.w3.org/2005/xpath-functions/collation/codepoint'))
       </xrx:expression>
     </xrx:variable>
     <!--
@@ -64,7 +64,7 @@ it leaves the active development stage.
     -->
     <xrx:variable>
       <xrx:name>$wcharter:tokens</xrx:name>
-      <xrx:expression>tokenize(substring-after($wcharter:atom-id, conf:param('atom-tag-name')), '/')</xrx:expression>
+      <xrx:expression>tokenize(substring-after($wcharter:atom-id, conf:param('atom-tag-name'), 'http://www.w3.org/2005/xpath-functions/collation/codepoint'), '/')</xrx:expression>
     </xrx:variable>
     <!--
     	charter context: collection or fond?

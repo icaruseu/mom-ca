@@ -63,20 +63,25 @@ public class MappingFunction extends BasicFunction {
 		builder.startDocument();
 		builder.startElement( new QName( "table", NAMESPACE_URI, PREFIX ), null );
 		
+		java.io.InputStream is = null;
 		try {
-			
-			myFileSystem = new POIFSFileSystem(new URL(fileToMap).openStream());
+
+			is = new URL(fileToMap).openStream();
+			myFileSystem = new POIFSFileSystem(is);
 			workbook = new HSSFWorkbook(myFileSystem);
 			sheet = workbook.getSheetAt(0);
-					
+
 			for(int numRow = 1; numRow < sheet.getLastRowNum(); numRow ++) {
-				
-			}	
-			
+			}
+
 		} catch (MalformedURLException e) {
 			e.printStackTrace();
 		} catch (IOException e) {
 			e.printStackTrace();
+		} finally {
+			if (is != null) {
+				try { is.close(); } catch (IOException e) { /* ignore */ }
+			}
 		}
 		
 

@@ -53,26 +53,4 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
       <xrx:name>jquery.ui.imageann.js</xrx:name>
     </xrx:resource>
   </xrx:resources>
-  <xrx:resolver>
-    <xrx:map>
-      <xrx:uripattern>/service/generate-schema$</xrx:uripattern>
-      <xrx:mode>service</xrx:mode>
-      <xrx:atomid>tag:www.monasterium.net,2011:/mom/service/generate-schema</xrx:atomid>
-    </xrx:map>
-    <xrx:map>
-      <xrx:uripattern>/service/mixedcontent-attribute-suggestion$</xrx:uripattern>
-      <xrx:mode>service</xrx:mode>
-      <xrx:atomid>tag:www.monasterium.net,2011:/mom/service/mixedcontent-attribute-suggestion</xrx:atomid>
-    </xrx:map>
-    <xrx:map>
-      <xrx:uripattern>/service/mixedcontent-element-suggestion$</xrx:uripattern>
-      <xrx:mode>service</xrx:mode>
-      <xrx:atomid>tag:www.monasterium.net,2011:/mom/service/mixedcontent-element-suggestion</xrx:atomid>
-    </xrx:map>
-    <xrx:map>
-      <xrx:uripattern>/service/validate-instance$</xrx:uripattern>
-      <xrx:mode>service</xrx:mode>
-      <xrx:atomid>tag:www.monasterium.net,2011:/mom/service/validate-instance</xrx:atomid>
-    </xrx:map>
-  </xrx:resolver>
 </xrx:app>

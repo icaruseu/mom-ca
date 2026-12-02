@@ -85,7 +85,7 @@ We expect VdU/VRET to be distributed in the future with a license more lenient t
         </xrx:response>
       </xf:instance>
       
-      <xf:submission action="{ conf:param('request-root') }service/new-fond" id="snew-fond" instance="iresponse" method="post" replace="instance"/>
+      <xf:submission action="{ $xrx:localhost-request-base-url }service/new-fond" id="snew-fond" instance="iresponse" method="post" replace="instance"/>
       
       <xf:bind id="bfondid" nodeset="fondid"/>
       <xf:bind constraint="matches(.,'^[A-Za-z0-9_-]+$')" nodeset="fondid"/>

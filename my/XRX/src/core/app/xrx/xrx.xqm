@@ -139,10 +139,8 @@ declare variable $xrx:this :=
 declare variable $xrx:protocol := substring-before(request:get-url(), "://");
 (: the server port :)
 declare variable $xrx:port := request:get-server-port();
-(: the full server name, with or without port :)
-declare variable $xrx:servername := substring-before(substring-after(request:get-url(), concat($xrx:protocol, '://') ), '/');
-(: sometimes it is helpful to have the complete URL :)
-declare variable $xrx:http-request-root := concat($xrx:protocol, '://', $xrx:servername, concat('/', $xrx:platform-id, '/'));
+(: The public address from the configuration, not from the request, which may come from eXist itself through 127.0.0.1. :)
+declare variable $xrx:http-request-root := concat(conf:param('public-url'), '/', $xrx:platform-id, '/');
 (: 
     URI path relative to the request root
     e.g.: '../../../' 
@@ -157,11 +155,9 @@ declare variable $xrx:request-relative-path :=
         ,
         ''
     );
+(: Jetty's own HTTP port, for requests eXist makes to itself, such as betterFORM's submissions. :)
 declare variable $xrx:localhost-request-base-url :=
-    concat($xrx:protocol, '://localhost:', conf:param('jetty-port'), conf:param('request-root'));
-declare variable $xrx:jetty-request-base-url := if(contains(conf:param('jetty-servername'), "monasterium")) then
-    concat($xrx:protocol, '://', conf:param('jetty-servername'), conf:param('request-root')) else
-    concat($xrx:protocol, '://', conf:param('jetty-servername'), ":", conf:param('jetty-port'), conf:param('request-root')) ; 
+    concat('http://127.0.0.1:', conf:param('jetty-port'), conf:param('request-root'));
 declare variable $xrx:http-icon-root := concat($xrx:protocol, '://', request:get-server-name(), $xrx:port, concat('/', $xrx:platform-id, '/'), 'icon/');    
 (: tokenize each incoming URI :)
 declare variable $xrx:_teed-help := 
@@ -217,7 +213,7 @@ declare variable $xrx:_platform-lang-key :=
 
 
 (: the ID of the current user :)
-declare variable $xrx:user-id := if(request:get-header('userid') != '') then xmldb:decode(request:get-header('userid')[1]) else xmldb:get-current-user();
+declare variable $xrx:user-id := xmldb:get-current-user();
 (: the XML description of the current user :)
 declare variable $xrx:user-xml := 
     doc(concat(conf:param('xrx-user-db-base-uri'), xmldb:encode($xrx:user-id), '.xml'))/xrx:user;
@@ -226,9 +222,6 @@ declare variable $xrx:lang-as-string :=
     xs:string(session:get-attribute('lang'));
 (: the current language as xs:string :)
 
-declare variable $xrx:session-id := 
-    xs:string(session:get-id());
-
 
 declare variable $xrx:lang := 
     if($xrx:lang-as-string != '') then $xrx:lang-as-string
@@ -236,15 +229,6 @@ declare variable $xrx:lang :=
     else if($xrx:_platform-lang-key != '') then $xrx:_platform-lang-key
     
     else conf:param('default-lang');
-(: set the current language as session attribute :)
-
-declare variable $xrx:_create-session := 
-    if(not(session:exists())) then
-    (
-        session:create(),
-        $xrx:lang
-    )
-    else();
 (: only for internal usage :)
 declare variable $xrx:_actual-i18n-catalog-db-collection-path :=
     concat(conf:param('xrx-i18n-db-base-uri')[1], $xrx:lang[1]);
