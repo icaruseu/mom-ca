@@ -237,9 +237,12 @@ it leaves the active development stage.
       <xrx:name>$wcharter:idno</xrx:name>
       <xrx:expression>$wcharter:charter//cei:body/cei:idno/text()</xrx:expression>
     </xrx:variable>
+    <!-- Some ids are stored percent-encoded and others raw, with a literal
+         "+", which xmldb:decode would turn into a space. A raw "%" makes
+         xmldb:decode fail, and such an id is shown as stored. -->
     <xrx:variable>
       <xrx:name>$wcharter:idnoid</xrx:name>
-      <xrx:expression>data($wcharter:charter//cei:body/cei:idno/@id)</xrx:expression>
+      <xrx:expression>let $id := data($wcharter:charter//cei:body/cei:idno/@id) return try { xmldb:decode(replace($id, '\+', '%2B')) } catch * { $id }</xrx:expression>
     </xrx:variable>
     <xrx:variable>
       <xrx:name>$wcharter:link-to-charter-in-archive</xrx:name>
