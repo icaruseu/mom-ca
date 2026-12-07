@@ -75,28 +75,45 @@ declare function resolver:is-resource-existing($uri as xs:string) as xs:boolean 
 (: Returns true if the provided URI tokens and resource type stand for an existing metadata resource, e.g. an existing
  : charter or archive. Returns false if the resource doesn't exist. :)
 declare function resolver:is-metadata-resource-existing($uri-tokens as xs:string*, $resource-type as xs:string) as xs:boolean {
-    let $possible_atomid := request:get-parameter("atomid", "")
-    
-    let $uri-tokens := if ($resource-type = "charter" and $possible_atomid != "") then 
-                        tokenize($possible_atomid, "/") else $uri-tokens
-                        
-    let $resource-db-paths := resolver:create-possible-resource-db-paths($uri-tokens, $resource-type)
-    let $existing-resources :=
-        for $resource-db-path in $resource-db-paths
+    if ($resource-type = "charter") then
+        resolver:is-charter-existing($uri-tokens)
+    else
+        let $resource-db-paths := resolver:create-possible-resource-db-paths($uri-tokens, $resource-type)
+        let $existing-resources :=
+            for $resource-db-path in $resource-db-paths
+            return
+                if (exists(doc($resource-db-path))) then
+                    $resource-db-path
+                else
+                    ()
+        let $is-resource-existing := not(empty($existing-resources))
         return
-            if (exists(doc($resource-db-path))) then
-                $resource-db-path
+            if ($is-resource-existing = false() and $resource-type = ("collection", "my-charter", "my-collection")) then
+                resolver:is-private-metadata-resource-existing($uri-tokens, $resource-type)
             else
-                ()
-                
-    
-    let $is-resource-existing := not(empty($existing-resources))
-    
-    return
-        if ($is-resource-existing = false() and $resource-type = ("collection", "my-charter", "my-collection")) then
-            resolver:is-private-metadata-resource-existing($uri-tokens, $resource-type)
+                $is-resource-existing
+};
+
+(: The charter page looks its charter up by the atom id built from the URL, in
+   the public charters of its fond or collection, so this check does the same.
+   A charter's document name can differ from its atom id. A linked charter's
+   page passes the atom id as a parameter. :)
+declare function resolver:is-charter-existing($uri-tokens as xs:string*) as xs:boolean {
+    let $atomid-parameter := request:get-parameter("atomid", "")
+    let $path-tokens :=
+        if ($atomid-parameter != "") then
+            (: a token that doesn't decode becomes empty and fails the check :)
+            for $token in tokenize(substring-after($atomid-parameter, "/charter/"), "/")
+            return try { xmldb:decode($token) } catch * { "" }
         else
-            $is-resource-existing
+            subsequence($uri-tokens, 2, count($uri-tokens) - 2)
+    let $atomid :=
+        if ($atomid-parameter != "") then $atomid-parameter
+        else "tag:www.monasterium.net,2011:/charter" || xmldb:encode-uri("/" || string-join($path-tokens, "/"))
+    return
+        count($path-tokens) = (2, 3)
+        and not($path-tokens = ("", ".", ".."))
+        and exists(collection("/db/mom-data/metadata.charter.public/" || string-join($path-tokens[position() lt last()], "/"))//atom:id[. = $atomid])
 };
 
 (: Tests whether or not a private resource (collection or charter) as indicated by the provided URI tokens and resource type is existing :)
@@ -130,13 +147,6 @@ declare function resolver:create-possible-resource-db-paths($uri-tokens as xs:st
             case "archive" return
                 (
                     "/db/mom-data/metadata.archive.public/" || $uri-tokens[last() - 1] || "/" || $uri-tokens[last() - 1] || ".eag.xml"
-                )
-            case "charter" return
-                (
-                    "/db/mom-data/metadata.charter.public/" || $uri-tokens[last() - 3] || "/" || $uri-tokens[last() - 2] || "/" || $uri-tokens[last() - 1] || ".cei.xml",
-                    "/db/mom-data/metadata.charter.public/" || $uri-tokens[last() - 2] || "/" || $uri-tokens[last() - 1] || ".cei.xml",
-                    "/db/mom-data/metadata.charter.public/" || $uri-tokens[last() - 2] || "/" || $uri-tokens[last() - 1] || ".charter.xml",
-                    "/db/mom-data/metadata.charter.public/" || $uri-tokens[last() - 2] || "/" || $uri-tokens[last() - 1] || "/" || $uri-tokens[last()] || ".cei.xml"  
                 )
             case "collection" return
                 (
