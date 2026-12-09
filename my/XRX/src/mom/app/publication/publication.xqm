@@ -28,6 +28,7 @@ import module namespace momathon="http://www.monasterium.net/NS/momathon" at "xm
 import module namespace charter="http://www.monasterium.net/NS/charter" at "xmldb:exist:///db/XRX.live/mom/app/charter/charter.xqm";
 import module namespace metadata="http://www.monasterium.net/NS/metadata" at "xmldb:exist:///db/XRX.live/mom/app/metadata/metadata.xqm";
 import module namespace community="http://www.monasterium.net/NS/community" at "xmldb:exist:///db/XRX.live/mom/app/auth/community.xqm";
+import module namespace member="http://www.monasterium.net/NS/member" at "xmldb:exist:///db/XRX.live/mom/app/auth/member.xqm";
 import module namespace auth="http://www.monasterium.net/NS/auth" at "xmldb:exist:///db/XRX.live/mom/app/auth/auth.xqm";
 import module namespace conf="http://www.monasterium.net/NS/conf" at "xmldb:exist:///db/XRX.live/mom/app/xrx/conf.xqm";
 import module namespace i18n="http://www.monasterium.net/NS/i18n" at "xmldb:exist:///db/XRX.live/mom/app/i18n/i18n.xqm";
@@ -317,6 +318,50 @@ declare function publication:may-publish($atomid as xs:string) as xs:boolean {
     $author//xrx:moderator/text() = xmldb:get-current-user()
     or ($author/xrx:email = xmldb:get-current-user() and auth:matches(<xrx:rule><xrx:user/><xrx:role>moderator</xrx:role></xrx:rule>))
     or ($archid != '' and auth:matches(<xrx:rule><xrx:user/><xrx:community>{ metadata:atomid('archive', $archid) }</xrx:community></xrx:rule>))
+};
+
+(: the atom id of a charter's archive, empty for a charter in a collection :)
+declare function publication:charter-archive($atomid as xs:string) as xs:string {
+    let $tag := conf:param('atom-tag-name')
+    return
+    if(charter:context($atomid, $tag) = 'fond') then metadata:atomid('archive', charter:archid($atomid, $tag)) else ''
+};
+
+(: The archivists of a charter's archive own its content. A moderator is
+   responsible for their users, so a moderator takes part only for an editor
+   who is neither a moderator nor an archivist of the charter's archive, and
+   only such an editor needs a release. :)
+declare function publication:is-regular-editor($atomid as xs:string, $editor as element(xrx:user)?) as xs:boolean {
+    let $email := string($editor/xrx:email)
+    let $archive := publication:charter-archive($atomid)
+    return
+    $email != ''
+    and not(member:documents($email, 'role')/xrx:roles/xrx:role = 'moderator')
+    and not($archive != '' and member:documents($email, 'community')/xrx:communities/xrx:community = $archive)
+};
+
+declare function publication:archivists($atomid as xs:string) as xs:string* {
+    let $archive := publication:charter-archive($atomid)
+    return
+    if($archive != '') then community:emails($archive) else ()
+};
+
+(: a release request goes to a regular editor, their moderator and the archivists :)
+declare function publication:release-notified($atomid as xs:string, $editor as element(xrx:user)?) as xs:string* {
+    if(publication:is-regular-editor($atomid, $editor)) then
+        distinct-values(($editor/xrx:email/text(), $editor/xrx:moderator/text(), publication:archivists($atomid))[. != ''])
+    else ()
+};
+
+(: a publication notice goes to the publisher, the editor and the archivists,
+   and for a regular editor also to their moderator :)
+declare function publication:publish-notified($atomid as xs:string, $publisher as xs:string, $editor as element(xrx:user)?) as xs:string* {
+    distinct-values((
+        $publisher,
+        $editor/xrx:email/text(),
+        publication:archivists($atomid),
+        if(publication:is-regular-editor($atomid, $editor)) then $editor/xrx:moderator/text() else ()
+    )[. != ''])
 };
 
 declare function publication:publish-trigger(

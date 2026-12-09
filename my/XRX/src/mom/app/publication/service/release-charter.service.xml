@@ -47,10 +47,6 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
       <xrx:expression>if($charter-context = 'fond') then charter:archid($atomid, $atom-tag-name) else ''</xrx:expression>
     </xrx:variable>
     <xrx:variable>
-      <xrx:name>$archtag</xrx:name>
-      <xrx:expression>if(string-length($archid) gt 0) then concat("tag:www.monasterium.net,2011:/archive/",$archid) else ()</xrx:expression>
-    </xrx:variable>
-    <xrx:variable>
       <xrx:name>$fondid</xrx:name>
       <xrx:expression>if($charter-context = 'fond') then charter:fondid($atomid, $atom-tag-name) else ''</xrx:expression>
     </xrx:variable>
@@ -91,20 +87,8 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
       <xrx:expression>$user:db-base-collection/xrx:user[.//xrx:saved/xrx:id=$atomid]</xrx:expression>
     </xrx:variable>
     <xrx:variable>
-      <xrx:name>$moderator</xrx:name>
-      <xrx:expression>$user-xml/xrx:moderator/text()</xrx:expression>
-    </xrx:variable>
-<xrx:variable>
-   <xrx:name>$archivist</xrx:name>
-    <xrx:expression>if ($archtag) then community:emails($archtag) else ()</xrx:expression>
-    </xrx:variable>	  
-    <xrx:variable>
-	    <xrx:name>$mailadresses</xrx:name>
-	    <xrx:expression>string-join(distinct-values(($moderator, $archivist)[. != '']), ',')</xrx:expression>
-    </xrx:variable>
-    <xrx:variable>
-        <xrx:name>$modmail</xrx:name>
-        <xrx:expression>conf:param("modmail")</xrx:expression>
+      <xrx:name>$notified</xrx:name>
+      <xrx:expression>publication:release-notified($atomid, $user-xml)</xrx:expression>
     </xrx:variable>
   </xrx:variables>
     <xrx:init>
@@ -117,9 +101,9 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
       <xrx:key>release-charter-email</xrx:key>
       <mail>
           <from>{ xs:string(conf:param('platform-browser-title')) }</from>
-	  <to>{ xs:string($mailadresses) }</to>
-          <cc>{ xs:string($xrx:user-id) }</cc>
-          <bcc>{ xs:string($modmail) }</bcc>
+          <to>{ string-join($notified, ',') }</to>
+          <cc></cc>
+          <bcc></bcc>
           <subject>MOM-CA - Editorial Service</subject>
           <message>
               <text>
@@ -150,8 +134,8 @@ MOM-CA with the following role: moderator
 		 if($charter-to-release) then atom:PUT(conf:param('xrx-user-atom-base-uri'), concat(xmldb:encode($xrx:user-id), '.xml'), $updated-released)
 		 else()
 
-    (: just send email if document was stored :)
-    let $sendmail := if($store) then
+    (: a request only for a stored release of a regular editor :)
+    let $sendmail := if($store and exists($notified)) then
     <xrx:sendmail>
       <xrx:key>release-charter-email</xrx:key>
     </xrx:sendmail> else ()

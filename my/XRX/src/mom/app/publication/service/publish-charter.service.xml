@@ -47,10 +47,6 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
       <xrx:expression>if($charter-context = 'fond') then charter:archid($atomid, $atom-tag-name) else ''</xrx:expression>
     </xrx:variable>
     <xrx:variable>
-      <xrx:name>$archtag</xrx:name>
-      <xrx:expression>concat("tag:www.monasterium.net,2011:/archive/", $archid)</xrx:expression>
-    </xrx:variable>
-    <xrx:variable>
       <xrx:name>$fondid</xrx:name>
       <xrx:expression>if($charter-context = 'fond') then charter:fondid($atomid, $atom-tag-name) else ''</xrx:expression>
     </xrx:variable>
@@ -91,21 +87,13 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
       <xrx:expression>metadata:feed('charter', subsequence($object-uri-tokens, 1, count($object-uri-tokens) - 1), 'public')</xrx:expression>
     </xrx:variable>
     <xrx:variable>
-      <xrx:name>$author</xrx:name>
-      <xrx:expression>$saved-charter//atom:email/text()</xrx:expression>
-    </xrx:variable>
-    <xrx:variable>
     	<xrx:name>$charter-link</xrx:name>
     	<xrx:expression>if($charter-context = 'fond') then concat($xrx:http-request-root, $archid, '/', $fondid, '/', $charterid, '/charter') else concat($xrx:http-request-root, $collectionid, '/', $charterid, '/charter')</xrx:expression>
     </xrx:variable> 
     <xrx:variable>
-        <xrx:name>$modmail</xrx:name>
-        <xrx:expression>conf:param("modmail")</xrx:expression>
+        <xrx:name>$notified</xrx:name>
+        <xrx:expression>publication:publish-notified($atomid, $xrx:user-id, $user-xml)</xrx:expression>
     </xrx:variable>
-   <xrx:variable>
-        <xrx:name>$archivist</xrx:name>
-        <xrx:expression>string-join(community:emails($archtag), ',')</xrx:expression>
-   </xrx:variable>
   </xrx:variables>
   <xrx:init>
    <xrx:processor>
@@ -117,9 +105,9 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
       <xrx:key>publish-charter-email</xrx:key>
       <mail xmlns="">
           <from>{ xs:string(conf:param('platform-browser-title')) }</from>
-          <to>{ xs:string($author) }</to>
-          <cc>{ xs:string($xrx:user-id) }</cc>
-          <bcc>{ string-join(($modmail, $archivist)[. != ''], ',') }</bcc>
+          <to>{ string-join($notified, ',') }</to>
+          <cc></cc>
+          <bcc></bcc>
           <subject>MOM-CA - Editorial Service</subject>
           <message>
               <text>
@@ -127,7 +115,7 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
 MOM-CA - Editorial Service. Your editions were published.
 
 Link: { $charter-link }
-Moderator: { user:firstname-name($xrx:user-id) } ({ $xrx:user-id })
+Published by: { user:firstname-name($xrx:user-id) } ({ $xrx:user-id })
 
 You are receiving this email because you are a user of 
 MOM-CA with the following role: user
