@@ -32,6 +32,9 @@
   <xsl:template match="//javaee:servlet-mapping[javaee:servlet-name='XFormsPostServlet' or javaee:servlet-name='FormsServlet' or javaee:servlet-name='inspector']"/>
   <xsl:template match="//javaee:filter-mapping[javaee:servlet-name = 'XFormsPostServlet']"/>
 
+  <!-- DWR's debug mode adds test pages that list betterFORM's remote methods and offer forms to call them. -->
+  <xsl:template match="//javaee:servlet[javaee:servlet-name='Flux']/javaee:init-param[javaee:param-name='debug']/javaee:param-value/text()">false</xsl:template>
+
   <xsl:template match="@*|*|comment()" priority="-2">
     <xsl:copy>
       <xsl:apply-templates select="@*|node()"/>
