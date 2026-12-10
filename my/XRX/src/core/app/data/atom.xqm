@@ -31,6 +31,7 @@ import module namespace xrx="http://www.monasterium.net/NS/xrx"
     at "../xrx/xrx.xqm";
 
 declare namespace app="http://www.w3.org/2007/app";
+declare namespace cei="http://www.monasterium.net/NS/cei";
 
 declare variable $atom:group-name := 'atom';
 declare variable $atom:default-permission := 'rwxrwxr-x';
@@ -161,6 +162,33 @@ declare function atom:base-collection($collection as xs:string?, $resource as xs
     else concat($atom:db-base-uri, $collection)
 };
 
+(: An image address or a fond's image base with surrounding whitespace makes
+   a broken image URL, so the whitespace is stripped on every store. An entry
+   is copied only if it holds such a value. :)
+declare function atom:normalized($node as node()) as node() {
+    if(empty($node//cei:graphic/@url[matches(., '^\s|\s$')] union $node//xrx:param[@name = 'image-server-base-url'][matches(., '^\s|\s$')])) then $node
+    else atom:normalized-copy($node)
+};
+
+declare function atom:normalized-copy($node as node()) as node() {
+    typeswitch($node)
+    case document-node() return document { for $child in $node/node() return atom:normalized-copy($child) }
+    case element(cei:graphic) return
+        element { node-name($node) } {
+            for $attribute in $node/@*
+            return
+            if(local-name($attribute) = 'url' and namespace-uri($attribute) = '') then attribute url { replace($attribute, '^\s+|\s+$', '') }
+            else $attribute,
+            for $child in $node/node() return atom:normalized-copy($child)
+        }
+    case element(xrx:param) return
+        if($node/@name = 'image-server-base-url') then element { node-name($node) } { $node/@*, replace($node, '^\s+|\s+$', '') }
+        else $node
+    case element() return
+        element { node-name($node) } { $node/@*, for $child in $node/node() return atom:normalized-copy($child) }
+    default return $node
+};
+
 declare function atom:PUT($data) {
 
     atom:PUT($atom:collection, $atom:resource, $data)
@@ -170,7 +198,7 @@ declare function atom:PUT($collection, $resource, $data) {
 
     let $base-collection := atom:base-collection($collection, $resource)
     return
-    let $entry-to-update := atom:entry-to-update($data/root()/*)
+    let $entry-to-update := atom:entry-to-update(atom:normalized($data/root()/*))
     let $store := system:as-user('admin', conf:param('dba-password'), xmldb:store($base-collection, $resource, $entry-to-update))
     let $uri := concat($base-collection, '/', $resource)
     let $set-permissions := system:as-user('admin', conf:param('dba-password'), atom:set-permissions($uri) )
@@ -182,7 +210,7 @@ declare function atom:PUTSILENT($collection, $resource, $data) {
     
     let $base-collection := atom:base-collection($collection, $resource)
     return
-    let $entry-to-update := $data/root()/*
+    let $entry-to-update := atom:normalized($data/root()/*)
     let $store := xmldb:store($base-collection, $resource, $entry-to-update)
     let $uri := concat($base-collection, '/', $resource)
     let $set-permissions := atom:set-permissions($uri)
@@ -199,7 +227,7 @@ declare function atom:POST($collection, $resource, $data) {
 
     let $base-collection := atom:base-collection($collection, $resource)
     return
-    let $entry-to-create := atom:entry-to-create($data/root()/*)
+    let $entry-to-create := atom:entry-to-create(atom:normalized($data/root()/*))
     let $collection-available := xmldb:collection-available($base-collection)
     let $create-collection := 
         if(not($collection-available)) then atom:create-collections($base-collection) 
@@ -215,7 +243,7 @@ declare function atom:POSTSILENT($collection, $resource, $data) {
 
     let $base-collection := atom:base-collection($collection, $resource)
     return
-    let $entry-to-create := $data/root()/*
+    let $entry-to-create := atom:normalized($data/root()/*)
     let $collection-available := xmldb:collection-available($base-collection)
     let $create-collection := 
         if(not($collection-available)) then atom:create-collections($base-collection) 
@@ -305,7 +333,7 @@ declare function atom:CONTRIBUTE($feed as xs:string, $entry-name as xs:string, $
 
     let $base-collection := atom:base-collection($feed, $entry-name)
     return
-    let $entry-to-update := atom:entry-to-contribute($data/root()/*)
+    let $entry-to-update := atom:entry-to-contribute(atom:normalized($data/root()/*))
     let $store := xmldb:store($base-collection, $entry-name, $entry-to-update)
     let $uri := concat($base-collection, '/', $entry-name)
     let $set-permissions := atom:set-permissions($uri)
