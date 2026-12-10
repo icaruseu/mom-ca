@@ -44,8 +44,14 @@ declare function resolver:resolve($live-project-db-base-collection) as element()
             else
                 ()
     )[1]
+    let $moved := resolver:moved-charter($uri)
     return
-        if (resolver:is-resource-existing($uri)) then
+        if (exists($moved)) then
+            <xrx:map>
+                <xrx:mode>redirect</xrx:mode>
+                <xrx:location>{ $moved }</xrx:location>
+            </xrx:map>
+        else if (resolver:is-resource-existing($uri)) then
             $first-match
         else
             <xrx:map>
@@ -92,6 +98,28 @@ declare function resolver:is-metadata-resource-existing($uri-tokens as xs:string
                 resolver:is-private-metadata-resource-existing($uri-tokens, $resource-type)
             else
                 $is-resource-existing
+};
+
+(: A collection page links a charter of a fond with the atom id as a parameter,
+   and shows it in the collection's context. A charter of a collection has a
+   page of its own. Old links name such a charter with the atom id in the
+   context of another collection, which now holds copies with a versionOf link
+   instead. They are sent to that copy, or else to the charter's own page. :)
+declare function resolver:moved-charter($uri as xs:string) as xs:string? {
+    let $uri-tokens := tokenize($uri, "/")
+    let $atomid := request:get-parameter("atomid", "")
+    let $charter-tokens := tokenize(substring-after($atomid, "/charter/"), "/")
+    let $decoded := for $token in $charter-tokens return try { xmldb:decode($token) } catch * { "" }
+    return
+    if (count($uri-tokens) != 3 or $uri-tokens[3] != "charter" or count($charter-tokens) != 2
+        or $decoded = ("", ".", "..") or $uri-tokens[2] = ("", ".", "..")) then ()
+    else
+        let $base := "/db/mom-data/metadata.charter.public"
+        let $copy := collection($base || xmldb:encode-uri("/" || $uri-tokens[2]))//atom:link[@rel = "versionOf"][@ref = $atomid]/ancestor::atom:entry/atom:id
+        let $original := collection($base || "/" || $charter-tokens[1])//atom:id[. = $atomid]
+        let $target := ($copy, $original)[1]
+        return
+        if (exists($target)) then "/" || $uri-tokens[1] || "/" || substring-after($target, "/charter/") || "/charter" else ()
 };
 
 (: The charter page looks its charter up by the atom id built from the URL, in

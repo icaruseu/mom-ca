@@ -516,6 +516,12 @@ declare function local:main() {
 
         local:mode-resource()
 
+    else if($xrx:mode = 'redirect') then
+    (
+        response:set-status-code(301),
+        response:set-header('Location', $xrx:resolver/xrx:location/string())
+    )
+
     else response:set-status-code(404)
     return $mode
 };

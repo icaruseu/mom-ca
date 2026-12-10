@@ -68,7 +68,7 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
     </xrx:variable>
     <xrx:variable>
       <xrx:name>$update-user-xml</xrx:name>
-      <xrx:expression>upd:delete($user-xml//xrx:saved[xrx:id=$atomid])</xrx:expression>
+      <xrx:expression>if(exists($user-xml//xrx:saved[xrx:id=$atomid])) then upd:delete($user-xml//xrx:saved[xrx:id=$atomid]) else ()</xrx:expression>
     </xrx:variable>
     <xrx:variable>
       <xrx:name>$metadata-db-base-collection</xrx:name>
@@ -138,7 +138,9 @@ MOM-CA with the following role: user
 	  let $x := ''
 	  
 	  return
-	  if(not(publication:may-publish($atomid))) then response:set-status-code(403) else
+	  (: a second click, or a second moderator or archivist, finds the charter already published :)
+	  if(empty($saved-charter)) then <xrx:published/>
+	  else if(not(publication:may-publish($atomid))) then response:set-status-code(403) else
 	  (: move saved charter to public area :)
 	  let $store-charter := 
 	    system:as-user('admin', conf:param('dba-password'), atom:PUTSILENT($feed, util:document-name($published-charter), $saved-charter))
@@ -159,7 +161,7 @@ MOM-CA with the following role: user
 		  atom:PUT(conf:param('xrx-user-atom-base-uri'), util:document-name($user-xml), $update-user-xml)
 
 		return
-		$update-user-xml
+		<xrx:published/>
 		}
   </xrx:body>
 </xrx:service>

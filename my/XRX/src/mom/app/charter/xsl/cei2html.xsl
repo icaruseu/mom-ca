@@ -1427,6 +1427,22 @@
             <xsl:text>, </xsl:text>
         </xsl:if>
     </xsl:template>
+    <!-- A note in the shelfmark, such as "aufbewahrt in:", belongs to the parts
+         around it, so it stays in the line, followed by a space instead of a
+         comma. Without the priority it ties with the template for editorial notes. -->
+    <!-- an earlier location inside the shelfmark consists of parts like the shelfmark itself -->
+    <xsl:template match="cei:archIdentifier/cei:altIdentifier" priority="1">
+        <xsl:value-of select="string-join(*[normalize-space()]/normalize-space(replace(., ',$', '')), ', ')"/>
+        <xsl:if test="following-sibling::*[1][. != '']">
+            <xsl:text>, </xsl:text>
+        </xsl:if>
+    </xsl:template>
+    <xsl:template match="cei:archIdentifier/cei:note" priority="1">
+        <xsl:value-of select="normalize-space(.)"/>
+        <xsl:if test="following-sibling::*[1][. != '']">
+            <xsl:text> </xsl:text>
+        </xsl:if>
+    </xsl:template>
 
     <!--  <xsl:template match="cei:idno">
     <xsl:apply-templates />
