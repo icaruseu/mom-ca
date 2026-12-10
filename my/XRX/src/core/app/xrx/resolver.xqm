@@ -110,10 +110,12 @@ declare function resolver:is-charter-existing($uri-tokens as xs:string*) as xs:b
     let $atomid :=
         if ($atomid-parameter != "") then $atomid-parameter
         else "tag:www.monasterium.net,2011:/charter" || xmldb:encode-uri("/" || string-join($path-tokens, "/"))
+    (: the collection path is encoded, because eXist refuses a decoded path
+       with a character such as a vertical bar or a space :)
     return
         count($path-tokens) = (2, 3)
         and not($path-tokens = ("", ".", ".."))
-        and exists(collection("/db/mom-data/metadata.charter.public/" || string-join($path-tokens[position() lt last()], "/"))//atom:id[. = $atomid])
+        and exists(collection("/db/mom-data/metadata.charter.public" || xmldb:encode-uri("/" || string-join($path-tokens[position() lt last()], "/")))//atom:id[. = $atomid])
 };
 
 (: Tests whether or not a private resource (collection or charter) as indicated by the provided URI tokens and resource type is existing :)
