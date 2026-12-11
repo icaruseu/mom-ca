@@ -21,8 +21,8 @@
     <xrx:param name="jetty-port"><xsl:value-of select="."/></xrx:param>
   </xsl:template>
   
-  <xsl:template match="//XRX/jetty/servername">
-    <xrx:param name="jetty-servername"><xsl:value-of select="."/></xrx:param>
+  <xsl:template match="//XRX/public-url">
+    <xrx:param name="public-url"><xsl:value-of select="."/></xrx:param>
   </xsl:template>
 
   <xsl:template match="text()" priority="-2"/>

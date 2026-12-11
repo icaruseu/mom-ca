@@ -123,8 +123,8 @@
     </style>
 	</xrx:csss>
 	<xrx:model>
-		{ bookmark:model(conf:param('request-root')) }
-		{ publication:model(conf:param('request-root')) }
+		{ bookmark:model() }
+		{ publication:model() }
 	</xrx:model>
 	<xrx:divs>
 		<xrx:div>
@@ -137,7 +137,7 @@
 					return
 					
 					(: get charter context: collection or fond? :)
-					let $tokens := tokenize(substring-after($bookmarked-charter, conf:param('atom-tag-name')), '/')
+					let $tokens := tokenize(substring-after($bookmarked-charter, conf:param('atom-tag-name'), 'http://www.w3.org/2005/xpath-functions/collation/codepoint'), '/')
 					let $charter-context := 
 					let $probably-collection-id := $tokens[3]			
           (: decision if bookmark is set in a 'mycollection' or 'collection' :)
@@ -161,6 +161,32 @@
 					(: get charter :)					
 					let $charter := root($metadata-charter-collection//atom:id[.=$bookmarked-charter])//cei:text
 					return
+					if(empty($charter)) then
+					<div id="ch{ $num }">
+						<span>{ string($bookmarked-charter) }: </span>
+						<xrx:i18n>
+							<xrx:key>charter_not_found</xrx:key>
+							<xrx:default>Charter not found</xrx:default>
+						</xrx:i18n>
+						<xf:group model="mbookmark">
+							<xf:trigger appearance="minimal">
+								<xf:label>
+									<xrx:i18n>
+										<xrx:key>remove-bookmark</xrx:key>
+										<xrx:default>Remove bookmark</xrx:default>
+									</xrx:i18n>
+								</xf:label>
+								<xf:action ev:event="DOMActivate">
+									<xf:setvalue ref="//xrx:bookmark" value="'{ $bookmarked-charter }'"/>
+									<xf:recalculate/>
+									<xf:send submission="sremove-bookmark"/>
+									<script type="text/javascript">document.getElementById('ch{ $num }').style.display = 'none';</script>
+									<xf:message level="ephemeral">OK</xf:message>
+								</xf:action>
+							</xf:trigger>
+						</xf:group>
+					</div>
+					else
 					<div data-demoid="b5f5092c-ccb0-4b73-93af-f70df8d6040b" id="ch{ $num }">
 						<xrx:subwidget>
 							<xrx:atomid>tag:www.monasterium.net,2011:/mom/widget/charter-preview-bookmarks</xrx:atomid>

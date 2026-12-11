@@ -32,8 +32,7 @@ $.widget( "ui.charterItemsShared", {
 
   options: {
     requestRoot: "",
-    atomid: "",
-    userid: ""
+    atomid: ""
   },
 
 
@@ -108,7 +107,7 @@ $.widget( "ui.charterItemsShared", {
     $.ajax({
       url: self._serviceUrl(serviceMyCollectionItemsShared),
       dataType: 'json',
-      data: { mycollection: atomid, userid: self.options.userid },
+      data: { mycollection: atomid },
       success: function(data, textStatus, jqXHR) { 
         var length = 0;
         $.each(data, function(key, value) { 

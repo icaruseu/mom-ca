@@ -46,4 +46,9 @@ If you cannot open this link by clicking it, please copy the link into a new bro
       </mail>
     </xrx:email>
   </xrx:emails>
+  <xrx:auth>
+    <xrx:rules>
+      <xrx:rule><xrx:user/><xrx:anyone/></xrx:rule>
+    </xrx:rules>
+  </xrx:auth>
 </xrx:service>

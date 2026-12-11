@@ -50,7 +50,7 @@ along with VdU/VRET. If not, see http://www.gnu.org/licenses.
     </xrx:resources>    
   <xrx:resolver> 
     <xrx:map>
-      <xrx:uripattern>/images</xrx:uripattern>
+      <xrx:uripattern>/images$</xrx:uripattern>
       <xrx:mode>mainwidget</xrx:mode>
       <xrx:atomid>tag:www.monasterium.net,2011:/mom/widget/illurk-images</xrx:atomid>
     </xrx:map>

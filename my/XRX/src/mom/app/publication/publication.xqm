@@ -28,10 +28,14 @@ import module namespace momathon="http://www.monasterium.net/NS/momathon" at "xm
 import module namespace charter="http://www.monasterium.net/NS/charter" at "xmldb:exist:///db/XRX.live/mom/app/charter/charter.xqm";
 import module namespace metadata="http://www.monasterium.net/NS/metadata" at "xmldb:exist:///db/XRX.live/mom/app/metadata/metadata.xqm";
 import module namespace community="http://www.monasterium.net/NS/community" at "xmldb:exist:///db/XRX.live/mom/app/auth/community.xqm";
+import module namespace member="http://www.monasterium.net/NS/member" at "xmldb:exist:///db/XRX.live/mom/app/auth/member.xqm";
+import module namespace auth="http://www.monasterium.net/NS/auth" at "xmldb:exist:///db/XRX.live/mom/app/auth/auth.xqm";
+import module namespace conf="http://www.monasterium.net/NS/conf" at "xmldb:exist:///db/XRX.live/mom/app/xrx/conf.xqm";
 import module namespace i18n="http://www.monasterium.net/NS/i18n" at "xmldb:exist:///db/XRX.live/mom/app/i18n/i18n.xqm";
 declare namespace xf="http://www.w3.org/2002/xforms";
 declare namespace ev="http://www.w3.org/2001/xml-events";
 declare namespace xrx="http://www.monasterium.net/NS/xrx";
+declare namespace atom="http://www.w3.org/2005/Atom";
 declare namespace xhtml="http://www.w3.org/1999/xhtml";
 declare namespace bfc="http://betterform.sourceforge.net/xforms/controls";
 
@@ -107,7 +111,15 @@ declare function publication:build-url($atomid as xs:string) as xs:string? {
 };
 
 declare function publication:is-saved($user-xml as element(xrx:user)*, $atomid as xs:string) as xs:boolean {
-  exists($user-xml//xrx:saved[xrx:id=$atomid])
+  exists($user-xml/xrx:storage/xrx:saved_list/xrx:saved[xrx:id=$atomid])
+};
+
+(: An entry in a user's saved list can outlive the saved copy it points to. :)
+declare function publication:with-saved-copy($ids as node()*) as node()* {
+    let $saved := metadata:base-collection('charter', 'saved')
+    for $id in $ids
+    where exists($saved//atom:id[. = $id])
+    return $id
 };
 
 declare function publication:saved-by-user($user-xml as element(xrx:user)*, $atomid as xs:string*) as xs:string? {
@@ -115,7 +127,7 @@ declare function publication:saved-by-user($user-xml as element(xrx:user)*, $ato
     $user-xml//xrx:saved[xrx:id=$atomid]/ancestor::xrx:user/xrx:email/text()
 };
 
-declare function publication:model($request-root as xs:string) as element() {
+declare function publication:model() as element() {
 
     <xf:model id="msaved">
     
@@ -131,62 +143,42 @@ declare function publication:model($request-root as xs:string) as element() {
         </xf:instance>
         
         <xf:submission id="ssave-charter" 
-            action="{ $request-root }service/save-charter" 
+            action="{ $xrx:localhost-request-base-url }service/save-charter" 
             method="post" 
             replace="none">
             <xf:action ev:event="xforms-submit-error"><xf:message level="ephemeral">ERROR</xf:message></xf:action>
-            <xf:header>
-              <xf:name>userid</xf:name>
-              <xf:value>{ xmldb:get-current-user() }</xf:value>
-            </xf:header>
         </xf:submission>
         
         <xf:submission id="srelease-charter" 
-            action="{ $request-root }service/release-charter" 
+            action="{ $xrx:localhost-request-base-url }service/release-charter" 
             method="post" 
             replace="none">
-            <xf:header>
-              <xf:name>userid</xf:name>
-              <xf:value>{ xmldb:get-current-user() }</xf:value>
-            </xf:header>
         </xf:submission>
         
         <xf:submission id="sremove-charter" 
-            action="{ $request-root }service/remove-charter" 
+            action="{ $xrx:localhost-request-base-url }service/remove-charter" 
             method="post" 
             replace="none">
-            <xf:header>
-              <xf:name>userid</xf:name>
-              <xf:value>{ xmldb:get-current-user() }</xf:value>
-            </xf:header>
         </xf:submission>
 
         <xf:submission id="spublish-charter" 
-            action="{ $request-root }service/publish-charter" 
+            action="{ $xrx:localhost-request-base-url }service/publish-charter" 
             method="post" 
             replace="instance"
             instance="itest">
-            <!--xf:action ev:event="xforms-submit-error">
+            <xf:action ev:event="xforms-submit-error">
                 <xf:message level="ephemeral">ERROR</xf:message>
             </xf:action>
             <xf:action ev:event="xforms-submit-done">
                 <xf:message level="ephemeral">OK</xf:message>
-            </xf:action-->
-            <xf:header>
-              <xf:name>userid</xf:name>
-              <xf:value>{ xmldb:get-current-user() }</xf:value>
-            </xf:header>
+            </xf:action>
         </xf:submission>
         
         <xf:submission id="spublish-vocabulary" 
-            action="{ $request-root }service/publish-vocabulary" 
+            action="{ $xrx:localhost-request-base-url }service/publish-vocabulary" 
             method="post" 
             replace="instance"
             instance="itest">
-            <xf:header>
-              <xf:name>userid</xf:name>
-              <xf:value>{ xmldb:get-current-user() }</xf:value>
-            </xf:header>
         </xf:submission>
                            
     </xf:model>
@@ -317,6 +309,61 @@ if(matches($widget-key, '^(fond|collection|search|saved-charters|charter|charter
     <div/>
 };
 
+(: who may publish a saved charter: the moderator its author named, its author if a moderator, or an archivist of the charter's archive :)
+declare function publication:may-publish($atomid as xs:string) as xs:boolean {
+    let $tag := conf:param('atom-tag-name')
+    let $author := collection(conf:param('xrx-user-db-base-uri'))/xrx:user[.//xrx:saved/xrx:id = $atomid]
+    let $archid := if(charter:context($atomid, $tag) = 'fond') then charter:archid($atomid, $tag) else ''
+    return
+    $author//xrx:moderator/text() = xmldb:get-current-user()
+    or ($author/xrx:email = xmldb:get-current-user() and auth:matches(<xrx:rule><xrx:user/><xrx:role>moderator</xrx:role></xrx:rule>))
+    or ($archid != '' and auth:matches(<xrx:rule><xrx:user/><xrx:community>{ metadata:atomid('archive', $archid) }</xrx:community></xrx:rule>))
+};
+
+(: the atom id of a charter's archive, empty for a charter in a collection :)
+declare function publication:charter-archive($atomid as xs:string) as xs:string {
+    let $tag := conf:param('atom-tag-name')
+    return
+    if(charter:context($atomid, $tag) = 'fond') then metadata:atomid('archive', charter:archid($atomid, $tag)) else ''
+};
+
+(: The archivists of a charter's archive own its content. A moderator is
+   responsible for their users, so a moderator takes part only for an editor
+   who is neither a moderator nor an archivist of the charter's archive, and
+   only such an editor needs a release. :)
+declare function publication:is-regular-editor($atomid as xs:string, $editor as element(xrx:user)?) as xs:boolean {
+    let $email := string($editor/xrx:email)
+    let $archive := publication:charter-archive($atomid)
+    return
+    $email != ''
+    and not(member:documents($email, 'role')/xrx:roles/xrx:role = 'moderator')
+    and not($archive != '' and member:documents($email, 'community')/xrx:communities/xrx:community = $archive)
+};
+
+declare function publication:archivists($atomid as xs:string) as xs:string* {
+    let $archive := publication:charter-archive($atomid)
+    return
+    if($archive != '') then community:emails($archive) else ()
+};
+
+(: a release request goes to a regular editor, their moderator and the archivists :)
+declare function publication:release-notified($atomid as xs:string, $editor as element(xrx:user)?) as xs:string* {
+    if(publication:is-regular-editor($atomid, $editor)) then
+        distinct-values(($editor/xrx:email/text(), $editor/xrx:moderator/text(), publication:archivists($atomid))[. != ''])
+    else ()
+};
+
+(: a publication notice goes to the publisher, the editor and the archivists,
+   and for a regular editor also to their moderator :)
+declare function publication:publish-notified($atomid as xs:string, $publisher as xs:string, $editor as element(xrx:user)?) as xs:string* {
+    distinct-values((
+        $publisher,
+        $editor/xrx:email/text(),
+        publication:archivists($atomid),
+        if(publication:is-regular-editor($atomid, $editor)) then $editor/xrx:moderator/text() else ()
+    )[. != ''])
+};
+
 declare function publication:publish-trigger(
     $atomid as xs:string,
     $num as xs:integer,
@@ -324,7 +371,7 @@ declare function publication:publish-trigger(
     $widget-key as xs:string,
     $publish-charter-message as element(xhtml:span)) {
 
-    if(matches($widget-key, '(saved-charters|charters-to-publish|vocabularies-to-publish)')) then
+    if(matches($widget-key, 'vocabularies-to-publish') or (matches($widget-key, '(saved-charters|charters-to-publish)') and publication:may-publish($atomid))) then
     <div>
         <img src="{ $request-root }resource/?atomid=tag:www.monasterium.net,2011:/mom/resource/image/export"/>
         <xf:trigger appearance="minimal">
@@ -355,7 +402,10 @@ declare function publication:publish-trigger(
                                     <xf:send submission="spublish-charter"/>
                                     }
                                     <script type="text/javascript">dojo.style('ch{ $num }', 'display', 'none')</script>
-                                    <xf:message level="ephemeral">OK</xf:message>
+                                    {
+                                    (: for charters the submission reports the result :)
+                                    if(matches($widget-key, 'vocabularies-to-publish')) then <xf:message level="ephemeral">OK</xf:message> else ()
+                                    }
                                 </xf:action>
                                 <bfc:hide dialog="publish-dialog-{ $num }" ev:event="DOMActivate"></bfc:hide>
                             </xf:trigger>

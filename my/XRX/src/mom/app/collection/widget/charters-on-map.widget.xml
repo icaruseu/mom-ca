@@ -222,8 +222,8 @@
             <div id="results">
                 <h2>{$place}</h2>
                 <div id="searchinformations"></div>
-                <div id="resultpages">
-                    <script type="text/javascript">$(document).ready(function(){{createPageList('{conf:param("request-root")}', '{xs:integer($steps)}','{xs:integer($count)}','{xs:integer($pos)}', '{$place}','{$latlng}', '{$zoom}'); }});</script>
+                <div id="resultpages" data-requestroot="{conf:param('request-root')}" data-steps="{xs:integer($steps)}" data-count="{xs:integer($count)}" data-pos="{xs:integer($pos)}" data-place="{$place}" data-mapview="{$latlng}" data-zoom="{$zoom}">
+                    <script type="text/javascript">$(document).ready(function(){{var p = $("#resultpages"); createPageList(p.attr("data-requestroot"), p.attr("data-steps"), p.attr("data-count"), p.attr("data-pos"), p.attr("data-place"), p.attr("data-mapview"), p.attr("data-zoom")); }});</script>
                 </div>
                 {
                 for $charter at $num in session:get-attribute("_GeoCharterResults")

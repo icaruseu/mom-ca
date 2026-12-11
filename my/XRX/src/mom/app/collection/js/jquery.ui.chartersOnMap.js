@@ -42,7 +42,7 @@ function get_charters(requestroot, place, position, steps, range, latlng, actual
         success: function(data){
             url = $(location).attr("href");
             linkroot = url.substr(0, url.indexOf("?"));
-            window.location.href = linkroot+"?place="+place+"&count="+range+"&pos="+position+"&steps="+steps+"&mapview="+latlng+"&zoom="+actualZoom+"#results";
+            window.location.href = linkroot+"?place="+encodeURIComponent(place)+"&count="+range+"&pos="+position+"&steps="+steps+"&mapview="+encodeURIComponent(latlng)+"&zoom="+encodeURIComponent(actualZoom)+"#results";
             },
         error:function(jqHXR, textStatus, errorThrown){
             console.log(jqHXR, textStatus, errorThrown);

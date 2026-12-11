@@ -35,6 +35,11 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
       <xrx:translateflag>false</xrx:translateflag>
     </xrx:processor>
   </xrx:init>
+  <xrx:auth>
+    <xrx:rules>
+      <xrx:rule><xrx:user/><xrx:dbgroup>atom</xrx:dbgroup></xrx:rule>
+    </xrx:rules>
+  </xrx:auth>
   <xrx:body>
 	  {
     (: check for cropped annotations :)
@@ -43,7 +48,7 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
     let $side                := request:get-parameter("side", "0")
     let $nxt-num             := request:get-parameter("nxtNum", "0")
     let $change-type         := request:get-parameter("changeType", "0")
-    let $all-cropped-annos   := collection(concat($annotation:collection-base-path-cropped-anno, $collection))//atom:entry
+    let $all-cropped-annos   := collection(data:uri(concat($annotation:collection-base-path-cropped-anno, $collection)))//atom:entry
       
     (: define images to return :)   
     let $return-value        :=  

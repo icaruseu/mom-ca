@@ -269,7 +269,6 @@ declare function qxrxe:is-xs-element($node-info){
 
 declare function qxrxe:get-label($node-info, $xsd){
     let $appinfos := qxrxe:get-appinfos($node-info, $xsd)
-    let $log := util:log("ERROR", $appinfos)
     let $xrxe-label := $appinfos/xrxe:label[1]
 
     let $translate := xrxe-conf:translate($xrxe-label)
@@ -892,8 +891,13 @@ declare function qxrxe:create-content($content-definition, $prefix, $context, $x
 
 declare function qxrxe:create-attributes($type, $context-node, $xsd){
     if($type instance of node()) then
-        for $attribute-info  in qxrxe:get-relevant-attributes($type, $context-node, $xsd)
+        let $attributes :=
+            for $attribute-info  in qxrxe:get-relevant-attributes($type, $context-node, $xsd)
             return qxrxe:create-attribute($attribute-info, $context-node, $xsd)
+        (: a schema may declare an attribute twice for one element, through two attribute groups :)
+        for $attribute at $position in $attributes
+        where not(node-name($attribute) = $attributes[position() lt $position]/node-name(.))
+        return $attribute
     else
         ()
 };
@@ -967,7 +971,7 @@ declare function qxrxe:get-relevant-elements-in-content($elements, $path, $conte
     (:TODO: Attention $element could have a different prefix:)
     for $element in $elements
         let $element-name := xs:string(qxrxe:get-name($element))
-        let $count := util:eval(concat('count($content/', $prefix-string, $element-name, ')')) -  util:eval(concat('count($selection/', $prefix-string , $element-name, ')'))
+        let $count := count($content/*[name() = concat($prefix-string, $element-name)]) - count($selection/*[name() = concat($prefix-string, $element-name)])
 
         let $max := qxrxe:max-occurs($element, $xsd)
 
@@ -1050,7 +1054,7 @@ else
     let $selected-element-info := qxrxe:get-node-info($selected-element-name, $element, $xsd)
     return
         if($selected-element-info) then
-            let $count := util:eval(concat('count($selection/', $selected-element-name, ')'))
+            let $count := count($selection/*[name() = $selected-element-name])
             (:max Choice:)
             (:max Sequence:)
             return
@@ -1068,16 +1072,8 @@ declare function qxrxe:get-attribute-options($element, $type, $node-info, $xsd){
     for $relevant-attribute in qxrxe:get-relevant-attributes($type, $node-info, $xsd)
     let $attribute-name := qxrxe:get-name($relevant-attribute)
 
-    let $prefix := qxsd:get-prefix($attribute-name)
-    let $namespace := xs:string(qxrxe:get-namespace($relevant-attribute))
-    let $declare :=
-        if($prefix and xs:anyURI($namespace)) then
-            util:declare-namespace($prefix, xs:anyURI($namespace))
-        else
-           ()
-
     return
-    if(util:eval(concat('$element/@', $attribute-name))) then
+    if(exists($element/@*[name() = $attribute-name])) then
         ()
     else
         $relevant-attribute

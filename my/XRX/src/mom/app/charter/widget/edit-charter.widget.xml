@@ -203,7 +203,7 @@
 			    if(exists($metadata-collection-base-collection//atom:id[.=$probably-collection-atom-id])) then 'collection' else 'fond'			       
 			      
 			    (: init metadata database collections :)
-			    let $tokens := tokenize(substring-after($atom-id, conf:param('atom-tag-name')), '/')
+			    let $tokens := tokenize(substring-after($atom-id, conf:param('atom-tag-name'), 'http://www.w3.org/2005/xpath-functions/collation/codepoint'), '/')
 			    
 			    let $metadata-charter-collection := 
 			     if($charter-context = 'fond') then
@@ -220,7 +220,7 @@
 			    let $metadata-collection-collection := 
 			        metadata:base-collection('collection', $tokens[last() - 1], 'public')
 			    (: published charter :)
-			    let $charter-help := root($metadata-charter-collection//atom:id[.=$atom-id])//cei:text
+			    let $charter-help := charter:document-by-atomid($metadata-charter-collection, $atom-id, $tokens[last()])//cei:text
 			    let $published-charter :=
 			      $charter-help
 			    
@@ -428,7 +428,7 @@
 						(
                     	<xf:model id="embedded-charter-editor-model">
                     		<xf:action ev:event="xforms-ready">
-                    			<xf:load resource="{conf:param('request-root')}embeddedwidget/charter-editor?id={$atom-id}&amp;atom={$xrx:tokenized-uri[last()]}" show="embed" targetid="editor-div"/>
+                    			<xf:load resource="{$xrx:localhost-request-base-url}embeddedwidget/charter-editor?id={$atom-id}&amp;atom={$xrx:tokenized-uri[last()]}" show="embed" targetid="editor-div"/>
                     		</xf:action>
                     	</xf:model> 
                     	, 

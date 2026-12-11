@@ -248,7 +248,7 @@ We expect VdU/VRET to be distributed in the future with a license more lenient t
                                                     <div data-demoid="3581622b-496c-4245-bad5-e5b5b0893c17" id="archive">
                                                         {
                                                         let $archive-active := if(count($data-provider-overview//*:archive/*:fond[./@status = 'enable']) gt 0) then true() else false()
-                                                        let $archive-base-url := concat($xrx:jetty-request-base-url, xmldb:encode($object-id), '/oai')
+                                                        let $archive-base-url := concat($xrx:http-request-root, xmldb:encode($object-id), '/oai')
                                                         return
                                                         (<div data-demoid="f152d003-6df4-4902-81cb-69019d906c8c" id="archive-URL" style="{if($archive-active)then 'display:block;' else 'display:none;'}">
                                                                 <h3>
@@ -343,7 +343,7 @@ We expect VdU/VRET to be distributed in the future with a license more lenient t
                                                             if(exists(doc(concat($oai-path, 'oai.xml'))))then
                                                                 if($data-provider-overview//*:collection[xmldb:encode(./@id) = xmldb:encode($object-id)][@status = 'enable'])then true() else false()
                                                             else false()
-                                                         let $collection-base-url := concat($xrx:jetty-request-base-url, xmldb:encode($object-id), '/oai')
+                                                         let $collection-base-url := concat($xrx:http-request-root, xmldb:encode($object-id), '/oai')
                                                          return
                                                          <div class="{if($status)then 'resource-enabled' else 'resource-disabled'}" data-demoid="0ac7aca6-22c1-444d-aeae-608d9c1877fe" id="Entry-collection">
                                                                 <span style="position:relative;top:4px;">‣ { $collection-name } ({ xmldb:encode($object-id) })</span>

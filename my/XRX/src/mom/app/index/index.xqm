@@ -45,7 +45,6 @@ declare namespace skos="http://www.w3.org/2004/02/skos/core#";
 declare namespace rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#";
 declare namespace atom="http://www.w3.org/2005/Atom";
 
-declare variable $index:chartercollection := collection(concat(conf:param("data-db-base-uri"), "/metadata.charter.public"));
 declare variable $index:personcollection := collection(concat(conf:param("data-db-base-uri"), "/metadata.person.public"));
 declare variable $index:vocabularycollection := collection(concat(conf:param("data-db-base-uri"), "/metadata.controlledVocabulary.public"));
 (: Sprachabkuerzel sind bisher in den Vokabularen nur 2stellig, deshalb $index:sprache :)
@@ -60,22 +59,46 @@ in other index a specific value in the @lemma is searched in the public collecti
 :)
 
 declare function index:index-abfrage($term, $coll){
-      let $all-hits := 
-          if ($coll = 'person') then $index:chartercollection//cei:persName[@key = $term]/ancestor::cei:text[@type='charter']
+      let $all-hits :=
+          if ($term = '') then ()
+          else if ($coll = 'person') then index:register-charters()//cei:persName[@key = $term]/ancestor::cei:text[@type='charter']
           else (
             let $term-string := substring-after($term, '#')
-            let $narrower-strings := 
+            let $narrower-strings :=
                 for $n in index:narrower($term)
                 return substring-after($n, '#')
-            let $indices := $index:chartercollection//cei:index
-            let $term-hits := $indices[@lemma = $term-string]/ancestor::cei:text[@type='charter']
-            let $narrower-hits := $indices[@lemma = $narrower-strings]/ancestor::cei:text[@type='charter']
-            return $term-hits union $narrower-hits
-                )            
+            return index:register-charters()//cei:index[@lemma = ($term-string, $narrower-strings)]/ancestor::cei:text[@type='charter']
+                )
       for $hit in $all-hits
         let $date := charters:date-selector($hit/cei:body/cei:chDesc/cei:issued, 'from')
         order by number($date)
-        return $hit/ancestor::atom:entry 
+        return $hit/ancestor::atom:entry
+};
+
+(: Opening all public charters costs about 0.4 s per query, the
+   collections with register markup a tenth of that. The list is
+   recomputed daily like the home page statistics, so markup in a
+   collection that had none shows up in the registers within a day. :)
+declare function index:register-charters() as document-node()* {
+    let $cached := cache:get('index', 'register-collections')
+    let $paths :=
+        if (exists($cached) and current-dateTime() - xs:dateTime($cached/@created) lt xs:dayTimeDuration('P1D')) then
+            $cached/path/string()
+        else
+            let $all := collection(concat(conf:param("data-db-base-uri"), "/metadata.charter.public"))
+            let $paths := distinct-values(for $node in ($all//cei:persName[@key] | $all//cei:index[@lemma]) return util:collection-name($node))
+            let $put := cache:put('index', 'register-collections', <paths created="{ current-dateTime() }">{ for $path in $paths return <path>{ $path }</path> }</paths>)
+            return $paths
+    return
+    if (empty($paths)) then () else collection($paths)
+};
+
+(: The hits and the register page are kept for paging through the hits
+   one by one. A page without hits needs no session. :)
+declare function index:remember-hits($hits as element(atom:entry)*) {
+    if (exists($hits)) then
+        (search:set-result($hits), session:set-attribute('whereami', request:get-uri()))
+    else ()
 };
 
 declare function index:narrower($term as xs:string) as xs:string* {
@@ -112,15 +135,24 @@ declare function index:replace-multi
 
   
  (: function that reads terms from RDF :)
- declare function index:read-hierarchie($glossarlabel,$rdf, $label, $voc){       
-             for $g in $glossarlabel//skos:Concept[skos:broader/@rdf:resource = $rdf]
+ declare function index:read-hierarchie($glossarlabel, $rdf, $voc){
+     (: searching all concepts at every level would make the tree quadratic in the vocabulary size :)
+     let $narrower := map:merge(
+         for $concept in $glossarlabel//skos:Concept
+         for $broader in distinct-values($concept/skos:broader/@rdf:resource)
+         group by $broader
+         return map:entry($broader, $concept)
+     )
+     return index:narrower-tree($narrower, $rdf, $voc)
+ };
+
+ declare function index:narrower-tree($narrower as map(*), $rdf as xs:string, $voc){
+             for $g in $narrower($rdf)
                   let $newrdf := data($g/@rdf:about)
-                  let $display-name := if($g/skos:prefLabel/@xml:lang= $index:sprache) then $g/skos:prefLabel[@xml:lang= $index:sprache][1]/text() else($g/skos:prefLabel[1]/text())
+                  let $display-name := (if($g/skos:prefLabel/@xml:lang= $index:sprache) then $g/skos:prefLabel[@xml:lang= $index:sprache][1] else $g/skos:prefLabel[1])/string()
                   order by $display-name
                   let $newlabel := <a class="filter" href="{concat(conf:param('request-root'),'index/',$voc, '/',  replace($newrdf, '#', ''))}">{$display-name}</a>
-               
-                  
-            return  <div class="narrower">{$newlabel}<span>{index:read-hierarchie($glossarlabel, $newrdf, $newlabel, $voc)}</span></div>    
+            return  <div class="narrower">{$newlabel}<span>{index:narrower-tree($narrower, $newrdf, $voc)}</span></div>
             };
             
             

@@ -42,6 +42,11 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
             <xrx:serializeas>method=text media-type=text/plain</xrx:serializeas>
         </xrx:processor>
     </xrx:init>
+  <xrx:auth>
+    <xrx:rules>
+      <xrx:rule><xrx:user/><xrx:anyone/></xrx:rule>
+    </xrx:rules>
+  </xrx:auth>
   <xrx:body>
   {
       let $keyResultXml := collectionsearch:createKeyResultXml($resultXml)

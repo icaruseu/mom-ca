@@ -52,18 +52,12 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
           <xrx:expression>request:get-parameter('fondId','')</xrx:expression>
       </xrx:variable>
    <xrx:variable>
-	   <xrx:name>$collection-base-path</xrx:name>
-	   <xrx:expression>
-           if($collectionType = "collection") then
-            metadata:base-collection-path('charter','public')
-           else if($collectionType = "fond") then
-            metadata:base-collection-path('charter',$fond_Id, 'public')
-           else metadata:base-collection-path('charter', 'private')
-       </xrx:expression>
-   </xrx:variable>
-   <xrx:variable>
        <xrx:name>$collection_path</xrx:name>
-   	   <xrx:expression>concat($collection-base-path, $collection_id)</xrx:expression>
+   	   <xrx:expression>
+                if($collectionType = "collection") then metadata:base-collection-path('charter', $collection_id, 'public')
+                else if($collectionType = 'fond') then metadata:base-collection-path('charter', ($fond_Id, $collection_id), 'public')
+                else metadata:base-collection-path('charter', $collection_id, 'private')
+            </xrx:expression>
    </xrx:variable>
    <xrx:variable>
    	<xrx:name>$collectionSearch_results</xrx:name>
@@ -80,6 +74,11 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
      <xrx:translateflag>false</xrx:translateflag>
    </xrx:processor>
   </xrx:init>
+  <xrx:auth>
+    <xrx:rules>
+      <xrx:rule><xrx:user/><xrx:anyone/></xrx:rule>
+    </xrx:rules>
+  </xrx:auth>
   <xrx:body>
     {
      let $resultsXml := collectionsearch:createCharterResultXml($collection_id, $collection_path, $search_term, $type,$collectionSearch_results)

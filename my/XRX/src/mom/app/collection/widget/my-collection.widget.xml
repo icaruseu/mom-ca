@@ -326,7 +326,7 @@ float:left;
       <xrx:key>preface-div</xrx:key>
       <xrx:view>
         <div data-demoid="dfcecb85-9c5d-4dac-89c4-a34ffe4e6f23" id="preface">
-          <div data-demoid="c3fa3fce-2ed9-477d-a98c-dd85d67bd606">{ util:parse-html(string-join($wcharters:metadata-charter-context-collection//cei:cei//cei:div[@type='preface']/text(),'')) }</div>
+          <div data-demoid="c3fa3fce-2ed9-477d-a98c-dd85d67bd606">{ htdoc:html-fragment($wcharters:metadata-charter-context-collection//cei:cei//cei:div[@type='preface']/text()) }</div>
         </div>      
       </xrx:view>
     </xrx:div>

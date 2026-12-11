@@ -49,9 +49,15 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
   </xrx:variables>
   <xrx:init>
    <xrx:processor>
+     <xrx:longrunning>true</xrx:longrunning>
      <xrx:translateflag>false</xrx:translateflag>
    </xrx:processor>
   </xrx:init>
+  <xrx:auth>
+    <xrx:rules>
+      <xrx:rule><xrx:user/><xrx:dbgroup>atom</xrx:dbgroup></xrx:rule>
+    </xrx:rules>
+  </xrx:auth>
   <xrx:body>
     {
     let $remove :=

@@ -65,7 +65,7 @@
         </xrx:variable>
         <xrx:variable>
             <xrx:name>$is-shared</xrx:name>
-            <xrx:expression>mycharter:is-shared-with($entry, $xrx:user-id)</xrx:expression>
+            <xrx:expression>if(exists($entry)) then mycharter:is-shared-with($entry, $xrx:user-id) else false()</xrx:expression>
         </xrx:variable>
         <xrx:variable>
             <xrx:name>$ceitag</xrx:name>
@@ -73,20 +73,20 @@
         </xrx:variable>
         <xrx:variable>
             <xrx:name>$updater</xrx:name>
-            <xrx:expression>mycollection:checkUpdateCharter($entry)</xrx:expression>
+            <xrx:expression>if(exists($entry)) then mycollection:checkUpdateCharter($entry) else ()</xrx:expression>
         </xrx:variable>
         <xrx:variable>
             <xrx:name>$nodes-for-editcontrol</xrx:name>
-            <xrx:expression>mycollection:return-existend-nodes($entry)</xrx:expression>
+            <xrx:expression>if(exists($entry)) then mycollection:return-existend-nodes($entry) else ()</xrx:expression>
         </xrx:variable>
         <xrx:variable>
             <xrx:name>$helper</xrx:name>
-            <xrx:expression>mycollection:helper-to-string($nodes-for-editcontrol)</xrx:expression>
+            <xrx:expression>if(exists($entry)) then mycollection:helper-to-string($nodes-for-editcontrol) else ''</xrx:expression>
         </xrx:variable>
         <xrx:variable>
             <xrx:name>$distinct_nodes</xrx:name>
-            <xrx:expression>mycollection:disctinct-mappings($entry,
-                $entry//cei:text)</xrx:expression>
+            <xrx:expression>if(exists($entry)) then mycollection:disctinct-mappings($entry,
+                $entry//cei:text) else ()</xrx:expression>
         </xrx:variable>
         <xrx:variable>
             <xrx:name>$atom-from-entry</xrx:name>
@@ -441,7 +441,16 @@ font-weight: bold !important;
         <xrx:bind id="bclass" nodeset="/descendant::cei:class"/>
     </xrx:binds>
     <xrx:view>
-        <divs> {mycollection:makeBindings($entry, $distinct_nodes)} </divs>
+        { if(empty($entry)) then (
+        response:set-status-code(404),
+        <div id="dmy-collection-charter-edit">
+            <xrx:i18n>
+                <xrx:key>charter_not_found</xrx:key>
+                <xrx:default>Charter not found</xrx:default>
+            </xrx:i18n>
+        </div>
+        ) else (
+        <divs> {mycollection:makeBindings($entry, $distinct_nodes)} </divs>,
         <div data-demoid="393de52d-1b4f-4df8-99b1-e7af26b713fe" id="dmy-collection-charter-edit">
          {if($xrx:user-id = $owner_mail or $is-shared) then ( <script type="text/javascript">window.setInterval(function(){{CheckSessionStatus();}},30000); </script>  )
          else if($xrx:user-id = 'guest') then()
@@ -864,5 +873,6 @@ return  jsonx:array($job)}</div>
                 </xrx:i18n>
             </div>
         </div>
+        ) }
     </xrx:view>
 </xrx:widget>

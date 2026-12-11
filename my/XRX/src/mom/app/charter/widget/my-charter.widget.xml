@@ -58,7 +58,7 @@ it leaves the active development stage.
     <xrx:variable>
       <xrx:name>$wcharter:default-url</xrx:name>
       <xrx:expression>        
-        concat(conf:param('request-root'), substring-after($wcharter:atom-id, 'charter/'))
+        concat(conf:param('request-root'), substring-after($wcharter:atom-id, 'charter/', 'http://www.w3.org/2005/xpath-functions/collation/codepoint'))
       </xrx:expression>
     </xrx:variable>
     <!-- 
@@ -66,7 +66,7 @@ it leaves the active development stage.
     -->
     <xrx:variable>
       <xrx:name>$wcharter:tokens</xrx:name>
-      <xrx:expression>tokenize(substring-after($wcharter:atom-id, conf:param('atom-tag-name')), '/')</xrx:expression>
+      <xrx:expression>tokenize(substring-after($wcharter:atom-id, conf:param('atom-tag-name'), 'http://www.w3.org/2005/xpath-functions/collation/codepoint'), '/')</xrx:expression>
     </xrx:variable>
     <!-- FixMe: Gemeiner Hack, um auch die UUID zu haben -->
     <xrx:variable>
@@ -361,7 +361,7 @@ let $vocabular := replace(data($i/@rdf:about), '#', '')
       <xrx:view>
         <div data-demoid="33f114f7-83e4-48b4-af9b-c2ba8ef8d59c">
           {
-          if(starts-with($charter:rfondid,'MIB')) then
+          if(starts-with($charter:rfondid,'MIB', 'http://www.w3.org/2005/xpath-functions/collation/codepoint')) then
           (
           <div class="idno" data-demoid="6f6cc228-df0d-43ac-91c1-46c7a54a52e7" id="idno-num" style="float:left">
             {

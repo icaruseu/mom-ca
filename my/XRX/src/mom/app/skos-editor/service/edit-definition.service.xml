@@ -35,7 +35,7 @@
         </xrx:variable>
         <xrx:variable>
             <xrx:name>$skosfile</xrx:name>
-            <xrx:expression>doc(concat(metadata:base-collection-path('controlledVocabulary', 'private'), $vocab-name, '.xml'))</xrx:expression>
+            <xrx:expression>skos-edit:private-vocabulary($vocab-name)</xrx:expression>
         </xrx:variable>
         <xrx:variable>
             <xrx:name>$skoscontent</xrx:name>
@@ -54,6 +54,11 @@
             <xrx:expression>xmldb:get-current-user()</xrx:expression>
         </xrx:variable>
     </xrx:variables>
+    <xrx:auth>
+      <xrx:rules>
+        <xrx:rule><xrx:user/><xrx:dbgroup>atom</xrx:dbgroup></xrx:rule>
+      </xrx:rules>
+    </xrx:auth>
     <xrx:body>
         {
         (:

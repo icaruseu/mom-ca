@@ -54,7 +54,7 @@ We expect VdU/VRET to be distributed in the future with a license more lenient t
   {
     (: request parameter :)
     let $archive-id := $xrx:tokenized-uri[1]
-    let $country-id := substring-before($archive-id, '-')
+    let $country-id := substring-before($archive-id, '-', 'http://www.w3.org/2005/xpath-functions/collation/codepoint')
     
     (: archive info :)
     let $metadata-archive-db-base-collection :=
@@ -70,7 +70,7 @@ We expect VdU/VRET to be distributed in the future with a license more lenient t
     
     (: atom info :)
     let $put-uri :=
-      concat(conf:param('request-root'), 'atom/PUT', metadata:feed('archive', $archive-id, 'public'), '/', $archive-id, '.eag.xml')
+      concat($xrx:localhost-request-base-url, 'atom/PUT', metadata:feed('archive', $archive-id, 'public'), '/', $archive-id, '.eag.xml')
     
     return
     <xf:model id="medit-archive-info">
@@ -117,7 +117,7 @@ We expect VdU/VRET to be distributed in the future with a license more lenient t
   <xrx:view>
   {
     let $archive-id := $xrx:tokenized-uri[1]
-    let $country-id := substring-before($archive-id, '-')
+    let $country-id := substring-before($archive-id, '-', 'http://www.w3.org/2005/xpath-functions/collation/codepoint')
     let $archive-atomid := metadata:atomid('archive', $archive-id) 
     return
     <div data-demoid="89612c17-66ba-46cc-b02b-d8802c2851bd" id="dedit-archive-info">

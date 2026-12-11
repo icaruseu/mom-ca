@@ -1,0 +1,14 @@
+# Copy to jetty.properties and adapt. Jetty reads it at every start of eXist,
+# and the build links it into localhost/tools/jetty/etc/. JettyStart passes Jetty
+# only this file's entries, not system properties.
+
+# Address to listen on. Unset: all interfaces. On a server, keep 127.0.0.1, so
+# eXist is reachable only through the web server.
+#jetty.http.host=127.0.0.1
+
+# Thread pool and connection queue. Unset: Jetty's defaults (200 threads, queue 0).
+#jetty.threadPool.maxThreads=200
+#jetty.http.acceptQueueSize=0
+
+# Response buffer per request in bytes. Unset: 1048576, set by the build.
+#jetty.httpConfig.outputBufferSize=1048576

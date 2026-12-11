@@ -43,7 +43,7 @@ import module namespace i18n="http://www.monasterium.net/NS/i18n"
 (: request parameter :)                    
 declare variable $translate:rcatalog := request:get-parameter('catalog', 'all');
 declare variable $translate:rlang := request:get-parameter('lang', $xrx:lang);
-declare variable $translate:rid := request:get-parameter('id', ());
+declare variable $translate:rid := request:get-parameter('id', ())[. != ''];
 declare variable $translate:rq := translate(request:get-parameter('q', ''), "'", '"');
 declare variable $translate:ronly-untranslated := xs:boolean(request:get-parameter('only-untranslated', true()));
 declare variable $translate:rkey :=  request:get-parameter('key', ());
@@ -71,72 +71,30 @@ declare variable $translate:keys := translate:keys();
     ##################
 :)
 
-(: get i18n entries according to the current request parameters :)
-declare function translate:entries() {    
-   
-    util:eval(translate:query-string())
-};
+(: the i18n entries for the current request parameters. Language and catalog name a collection, so they must be plain names. :)
+declare function translate:entries() {
 
-(: compose query string :)
-declare function translate:query-string() as xs:string {
-
-    translate:query-string($translate:rcatalog, $translate:rlang, $translate:rid, $translate:rq, $translate:ronly-untranslated)
-};
-
-(: compose query string :)
-declare function translate:query-string($catalog as xs:string, $lang as xs:string*, $id as xs:string*, $q as xs:string*, $only-untranslated as xs:boolean) as xs:string { 
-
-    concat(
-        'for $entry in ',
-        translate:context-query-string($catalog, $lang, $id, $q),
-        translate:constrain-query-string($only-untranslated),
-        ' order by lower-case($key) ascending',
-        ' return $entry'
-    )
-
-};
-
-(: compose context query string :)
-declare function translate:context-query-string($catalog as xs:string, $lang as xs:string*, $id as xs:string*, $q as xs:string*) as xs:string {
-
-    concat(
-        'collection("',  
-        $i18n:db-base-collection-path , 
-        if($lang='all') then '' else $lang,
-        if($catalog='all' or $lang='all' or $id) then '' else concat('/app.',  $translate:rcatalog),
-        '")//atom:entry', 
-        if($q and $q!='') then concat("[ft:query(./atom:content/xrx:i18n ,'", $q, "',$translate:options)]") else ''
-    )
-};
-
-(: compose constrain query string :)
-declare function translate:constrain-query-string($only-untranslated as xs:boolean) as xs:string {
-
-    concat(
-        ' let $i18n := $entry/atom:content/xrx:i18n', 
-        ' let $key := $i18n/xrx:key/text()',
-        ' where ($i18n/@activeflag!="false" or not($i18n/@activeflag))',   
-        ' and $key ',        
-        translate:constrain-page-ids-query-string(),
-        if($only-untranslated) then ' and ($i18n/xrx:text/text()="" or not($i18n/xrx:text/text()) )' else ''  
-        )
-};
-
-(: compose constrain page ids query string :)
-declare function translate:constrain-page-ids-query-string() as xs:string {
-
-    if($translate:rid) then
+    let $lang := if($translate:rlang = 'all' or matches($translate:rlang, '^[A-Za-z0-9_-]+$')) then $translate:rlang else ()
+    let $catalog := if($translate:rcatalog = 'all' or matches($translate:rcatalog, '^[A-Za-z0-9_-]+$')) then $translate:rcatalog else ()
+    let $path :=
         concat(
-            'and (',
-            let $key-compares :=
-                for $key in $translate:keys
-                return
-                concat('$key="', $key, '"')
-            return 
-            string-join($key-compares, ' or '),
-            ')'
+            $i18n:db-base-collection-path,
+            if($lang = 'all') then '' else $lang,
+            if($catalog = 'all' or $lang = 'all' or $translate:rid) then '' else concat('/app.', $catalog)
         )
-    else ''
+    let $all-entries := if(exists($lang) and exists($catalog)) then collection($path)//atom:entry else ()
+    let $entries :=
+        if($translate:rq != '') then $all-entries[ft:query(./atom:content/xrx:i18n, $translate:rq, $translate:options)]
+        else $all-entries
+    for $entry in $entries
+    let $i18n := $entry/atom:content/xrx:i18n
+    let $key := $i18n/xrx:key/text()
+    where ($i18n/@activeflag != "false" or not($i18n/@activeflag))
+        and $key
+        and (empty($translate:rid) or $key = $translate:keys)
+        and (not($translate:ronly-untranslated) or $i18n/xrx:text/text() = "" or not($i18n/xrx:text/text()))
+    order by lower-case($key) ascending
+    return $entry
 };
 
 (: widget translate helper function:)

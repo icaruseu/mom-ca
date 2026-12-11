@@ -76,7 +76,7 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
 			<xf:bind id="bmoderator" nodeset="/xrx:user/xrx:moderator"
 				constraint="string-length(.) &gt; 0" required="true()" />
 			<xf:submission id="screate-account"
-				action="{ $xrx:http-request-root }service/create-account" 
+				action="{ $xrx:localhost-request-base-url }service/create-account" 
 				method="post"
 				replace="instance" 
 				instance="iresponse"/>
@@ -267,7 +267,7 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
 									<xf:action ev:event="xforms-value-changed">
 										<xf:load show="embed" targetid="moderator-div">
 											<xf:resource
-												value="concat('{ $xrx:http-request-root }service/moderator-info?email=', /xrx:user/xrx:moderator)" />
+												value="concat('{ $xrx:localhost-request-base-url }service/moderator-info?email=', /xrx:user/xrx:moderator)" />
                     	<xf:extension includeCSS="false" includeScript="false"></xf:extension>
 										</xf:load>
 									</xf:action>
@@ -315,7 +315,7 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
 									</xf:label>
 									<xf:action ev:event="DOMActivate">
 										<xf:load show="embed" targetid="dialog">
-											<xf:resource value="'{ $conf:request-root }ui/login.xml?mode=embed'" />
+											<xf:resource value="'{ $xrx:localhost-request-base-url }ui/login.xml?mode=embed'" />
 										</xf:load>
 									</xf:action>
 								</xf:trigger-->

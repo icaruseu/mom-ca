@@ -66,16 +66,12 @@ declare function metadata:entry($base-collection-path as xs:string,
 (: compose an entry name by handing over a object type and a single URI token :)
 declare function metadata:entryname($object-type as xs:string, $objectid as xs:string) as xs:string {
 
-    xmldb:encode(
-        xmldb:decode(
-            concat(
-                $objectid,
-                '.',
-                $object-type,
-                '.xml'
-            )
-        )
-    )
+    let $name := xmldb:decode(concat($objectid, '.', $object-type, '.xml'))
+    return
+    (: an entry name is one resource, so a slash, also once more decoded, is refused :)
+    if (some $form in ($name, try { xmldb:decode($name) } catch * { () }) satisfies matches($form, '[/\\]')) then
+        error(xs:QName('metadata:entryname'), 'An entry name must not contain a path.')
+    else xmldb:encode($name)
 };
 
 

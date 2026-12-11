@@ -215,8 +215,8 @@
     </xrx:jss>
     
     <xrx:model>
-    { bookmark:model(conf:param('request-root')) }
-    { publication:model(conf:param('request-root')) }
+    { bookmark:model() }
+    { publication:model() }
   </xrx:model>
     <xrx:view>
         <div data-demoid="1acc6b34-2665-49ee-a617-1785ddec9a0d">

@@ -45,9 +45,9 @@ declare variable $img:collection :=  collection(concat(conf:param("data-db-base-
 :)
 declare function img:years($charter-base-coll) {
     for $entry in $charter-base-coll//atom:entry
-    let $year := if($entry/atom:content/@src) then 
+    let $year := if($entry/atom:content/@src) then
                  let $src := data($entry/atom:content/@src)
-                 let $linkedcharters := collection("/db/mom-data/metadata.charter.public")//atom:entry[atom:id = $src]
+                 let $linkedcharters := img:linked-entry($src)
                  return if($linkedcharters//cei:text[descendant::cei:graphic/@url !='']//cei:issued/cei:date/@value) then
                  $linkedcharters//cei:text[descendant::cei:graphic/@url !='']//cei:issued/cei:date/@value 
                  else($linkedcharters//cei:text[descendant::cei:graphic/@url !='']//cei:issued/cei:dateRange/@from)  
@@ -57,7 +57,13 @@ declare function img:years($charter-base-coll) {
                  else($entry//cei:text[descendant::cei:graphic/@url !='']//cei:issued/cei:dateRange/@from))  
     order by xs:integer($year)
     return   
-    $year    
+    $year
+};
+
+(: opening the whole public charter collection costs about 0.4 s,
+   the linked charter's own fond or collection a few milliseconds :)
+declare function img:linked-entry($atomid as xs:string) as element(atom:entry)* {
+    metadata:base-collection('charter', metadata:uri-tokens($atomid), 'public')//atom:entry[atom:id = $atomid]
 };
 
 (: function takes graphic/@url and the atomid and returns a new url-string to the IIIF-server
@@ -113,7 +119,7 @@ return $entscheidung
 declare function img:suchebilder($charter){
 if ($charter//atom:content/@src) then 
 let $src := data($charter//atom:content/@src)
-let $charters := collection("/db/mom-data/metadata.charter.public")//atom:entry[atom:id = $src]
+let $charters := for $atomid in $src return img:linked-entry($atomid)
 let $bilder := data($charters//cei:graphic/@url)
 return if($charters//cei:graphic/@n = 'thumbnail') (: there are archives which provide own thumbnails e.g.: HU-MNL-DLBIRL :)
             then let $thumbs := for $bild in $bilder

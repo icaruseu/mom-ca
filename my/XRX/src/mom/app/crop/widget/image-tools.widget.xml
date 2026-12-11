@@ -621,7 +621,7 @@ div.no-graphic{{
            metadata:atomid('charter', ($charter:rcollectionid, $charter:rcharterid))
 
       (: init metadata database collections :)
-      let $tokens := tokenize(substring-after($atom-id, conf:param('atom-tag-name')), '/')
+      let $tokens := tokenize(substring-after($atom-id, conf:param('atom-tag-name'), 'http://www.w3.org/2005/xpath-functions/collation/codepoint'), '/')
       let $metadata-charter-collection := 
          if($charter-context = 'fond') then
             metadata:base-collection('charter', ($charter:rarchiveid, $charter:rfondid), 'public')
@@ -808,7 +808,7 @@ div.no-graphic{{
                     </div>
                     <div data-demoid="bc9f05c8-f43b-41ff-8a9e-5135f130ff86">
                         {
-                        if(starts-with($charter:rfondid,'MIB'))then
+                        if(starts-with($charter:rfondid,'MIB', 'http://www.w3.org/2005/xpath-functions/collation/codepoint'))then
                         (<div class="idno" data-demoid="4ff07ff2-3374-4f16-93e5-4bfd63f2ceee">
                             <xrx:i18n>
                                 <xrx:key>signature</xrx:key>

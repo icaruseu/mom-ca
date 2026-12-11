@@ -37,7 +37,7 @@ We expect VdU/VRET to be distributed in the future with a license more lenient t
      </xrx:variable>   
      <xrx:variable>
        <xrx:name>$coll</xrx:name>
-       <xrx:expression>if(exists($index:personcollection/atom:entry/atom:id[ends-with(., concat('/', $voc))])) then ('person') else('controlledVocabulary')</xrx:expression>
+       <xrx:expression>if(exists($index:personcollection/atom:entry/atom:id[ends-with(., concat('/', $voc), 'http://www.w3.org/2005/xpath-functions/collation/codepoint')])) then ('person') else('controlledVocabulary')</xrx:expression>
      </xrx:variable>
      <xrx:variable>
       <xrx:name>$indexterm</xrx:name>
@@ -79,7 +79,7 @@ We expect VdU/VRET to be distributed in the future with a license more lenient t
     <!-- save search results (full atom:entry) for browsing -->
     <xrx:variable>
       <xrx:name>$setresults</xrx:name>
-      <xrx:expression>if ($search:RESULT) then search:set-result($windex:index) else () </xrx:expression>
+      <xrx:expression>index:remember-hits($windex:index)</xrx:expression>
     </xrx:variable>
     <!-- Sortierung der Suchergebnisse passiert in index.xqm,
      dann kann in der korrekten Reihefolge geblättert werden (browse search results)-->
@@ -729,6 +729,7 @@ ul.namelist {{
             $("#copy-to-user").click(function(){{
               $.ajax({{
                 url: "/mom/service/my-collection-copy-skos?vocab=" + pageName,
+                dataType: "text",
                 success: function(response) {{				
              			if(response.includes('success')){{
                			$('#msg-suc').css({{opacity: 0, display: "block"}}).animate({{opacity: 1}}, 'slow');
@@ -759,13 +760,11 @@ ul.namelist {{
                  for $top in $vocabulary/rdf:RDF/skos:ConceptScheme/skos:hasTopConcept
                  let $allPrefLabels := $vocabulary/rdf:RDF/skos:Concept[@rdf:about= data($top/@rdf:resource)]/skos:prefLabel
                  let $prefLabel := if($allPrefLabels[@xml:lang=$sprache]) then ($allPrefLabels[@xml:lang=$sprache]) else ($allPrefLabels[1])
-                 let $label1 := <a>{ $prefLabel}</a>
                  let $rdfabout1 := data($top/@rdf:resource)
-                 let $memo:= if($rdfabout1 != "") then session:set-attribute(replace($rdfabout1,'#', ''), $label1) else ()
                  return              
                  <div class="accordion">
                  <h3>{ $prefLabel }</h3>
-                 <div>{index:read-hierarchie($vocabulary, $rdfabout1, $label1, $voc)}</div>
+                 <div>{index:read-hierarchie($vocabulary, $rdfabout1, $voc)}</div>
                  </div>              
               
                 
@@ -774,10 +773,9 @@ ul.namelist {{
           {
               if ($vocabulary/rdf:RDF/skos:Concept) then               
               for $g in $vocabulary/rdf:RDF/skos:Concept
-              let $rdfabout := substring-after(data($g/@rdf:about), '#')
+              let $rdfabout := substring-after(data($g/@rdf:about), '#', 'http://www.w3.org/2005/xpath-functions/collation/codepoint')
 
               let $label:= if ($g/prefLabel/@xml:lang= $sprache) then $g/prefLabel[@xml:lang= $sprache]/text() else($g/skos:prefLabel[1]/text())
-              let $memo := if($rdfabout != "") then session:set-attribute($rdfabout, $label) else ()
               order by $label
               return 
               <li><a href="{concat(conf:param('request-root'),'index/', $voc, '/', $rdfabout)}">{$label}</a></li>
@@ -799,7 +797,7 @@ ul.namelist {{
               return
               if ($parameter != '') then
               let $personenliste := $index:personcollection/atom:entry[contains(atom:id, $voc)]//tei:listPerson
-              let $eintrag := if($parameter != '' and $parameter != 'A-Z') then $personenliste/tei:person[starts-with(descendant::text()[normalize-space()][1], $parameter)] 
+              let $eintrag := if($parameter != '' and $parameter != 'A-Z') then $personenliste/tei:person[starts-with(descendant::text()[normalize-space()][1], $parameter, 'http://www.w3.org/2005/xpath-functions/collation/codepoint')] 
                               else if($parameter = 'A-Z') then $personenliste/tei:person
                               else()
 
@@ -812,12 +810,11 @@ ul.namelist {{
                 order by $person/descendant::text()[normalize-space()][1]
                 return
                 let $personid := data($person/@xml:id)
-                let $name := $person/tei:persName[1] (: show only first persName, [starts-with(., $parameter)] :)
+                let $name := $person/tei:persName[1] (: show only first persName, [starts-with(., $parameter, 'http://www.w3.org/2005/xpath-functions/collation/codepoint')] :)
                 let $place := if ($name/following-sibling::tei:occupation/tei:placeName[1]/text()) then $name/following-sibling::tei:occupation/tei:placeName[1]/text() 
                 else()
-                let $aufbereitung := if($place) then substring-before(serialize($place), ' ') else(concat(' (', $personid, ')'))
+                let $aufbereitung := if($place) then substring-before(serialize($place), ' ', 'http://www.w3.org/2005/xpath-functions/collation/codepoint') else(concat(' (', $personid, ')'))
                 let $inhalt := concat(string-join($name//text()/normalize-space(), ' '), ' ', $aufbereitung)
-                let $memo := if($personid != "") then session:set-attribute($personid, $inhalt) else ()
                 return                                      
                 <li class="list">                
                 <a href="{concat(conf:param('request-root'),'index/', $voc, '/', $personid)}">{$inhalt}</a>
@@ -851,7 +848,6 @@ ul.namelist {{
          else($i/atom:entry/atom:content/rdf:RDF/skos:ConceptScheme/skos:prefLabel[1]/text())
 
          let $name := tokenize($i/atom:entry/atom:id/text(), '/')[last()]
-         let $memo := if($name != "") then session:set-attribute($name, $text) else ()
         
          return          
          
@@ -867,7 +863,6 @@ ul.namelist {{
           then $p/atom:entry/atom:content//tei:title[@xml:lang=$sprache]/text()
          else($p/atom:entry/atom:content//tei:title[1]/text())
          let $name := tokenize($p/atom:entry/atom:id/text(), '/')[last()]         
-         let $memo := if($name != "") then session:set-attribute($name, $text) else ()
          
          return        
          
@@ -1037,8 +1032,6 @@ ul.namelist {{
         }
              
            {
-          let $uri := request:get-uri()
-          let $whereami := session:set-attribute('whereami', $uri) 
           for $charter at $num in $windex:index[ position() = $charters:start to $charters:stop ]
                    
           return    

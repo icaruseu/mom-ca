@@ -40,26 +40,17 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
     let $key := $data//atom:content/xrx:i18n/xrx:key/text()
     let $language := xs:string($data//atom:content/@xml:lang)
     let $resource-name := concat($key , '.' , $language , '.xml')
-    let $get-node := concat('collection("', $i18n:db-base-collection-path,  $language, '")//atom:entry[atom:content/@xml:lang="', $language,'" and atom:content/xrx:i18n/xrx:key/text()="', $key,'"]')
-    
-    
-    let $node := util:eval($get-node)
+    let $node :=
+      if(matches($language, '^[a-z]{2,3}$')) then
+        collection(concat($i18n:db-base-collection-path, $language))//atom:entry[atom:content/@xml:lang = $language and atom:content/xrx:i18n/xrx:key/text() = $key]
+      else ()
     
     let $collection-name := util:collection-name($node)
     let $document-name := util:document-name($node)
     
     let $collection-name :=replace($collection-name, $atom:db-base-uri, '')
     
-    (:let $put := <put>
-      <col>{$collection-name}</col>
-      <doc>{$document-name}</doc>
-      <data>{$data}</data>
-    </put>
-    :)
-    
-    
-    
-    let $put := atom:PUT($collection-name, $resource-name, $data) 
+    let $put := if(exists($node)) then atom:PUT($collection-name, $resource-name, $data) else ()
     
     return $put
 

@@ -1004,8 +1004,8 @@
     <xrx:resource>tag:www.monasterium.net,2011:/mom/resource/jquery/annoOverview</xrx:resource>
   </xrx:jss>
   <xrx:model>
-    { bookmark:model(conf:param('request-root')) }
-    { publication:model(conf:param('request-root')) }
+    { bookmark:model() }
+    { publication:model() }
   </xrx:model>
   <xrx:view>
     <div data-demoid="a2cf8351-fe09-4d8a-94d5-ea9b6c2969c4">
@@ -1395,7 +1395,7 @@
                             <xrx:default>Charter</xrx:default>
                           </xrx:i18n>: </span>
                         <span class="autorlabels" style="position:relative;float:left;top:-2px;">
-                          <a href="{$data/*:url}" style="font-size:12px;">{xmldb:decode(substring-before(substring-after(substring-after(substring-after(substring-after($data/*:url, '/'), '/'), '/'), '/'), '/charter'))}</a>
+                          <a href="{$data/*:url}" style="font-size:12px;">{xmldb:decode(substring-before(substring-after(substring-after(substring-after(substring-after($data/*:url, '/', 'http://www.w3.org/2005/xpath-functions/collation/codepoint'), '/', 'http://www.w3.org/2005/xpath-functions/collation/codepoint'), '/', 'http://www.w3.org/2005/xpath-functions/collation/codepoint'), '/', 'http://www.w3.org/2005/xpath-functions/collation/codepoint'), '/charter', 'http://www.w3.org/2005/xpath-functions/collation/codepoint'))}</a>
                         </span>
                       </div>
                       <br/>

@@ -31,7 +31,7 @@
     </xrx:variable>
     <xrx:variable>
       <xrx:name>$skosfile</xrx:name>
-      <xrx:expression>doc(concat(metadata:base-collection-path('controlledVocabulary', 'private'), '/', $vocab, '.xml'))</xrx:expression>
+      <xrx:expression>skos-edit:private-vocabulary($vocab)</xrx:expression>
     </xrx:variable>
     <xrx:variable>
       <xrx:name>$skoscontent</xrx:name>

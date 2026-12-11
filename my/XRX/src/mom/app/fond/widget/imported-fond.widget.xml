@@ -124,8 +124,8 @@ it leaves the active development stage.
 		let $xrx-import-xml := $metadata-charter-collection/xrx:import
 		return
 		(
-		chimport:publish-charters-model(conf:param('request-root'), $xrx-import-xml),
-		chimport:remove-charters-model(conf:param('request-root'), $xrx-import-xml, $wimported-fond:cacheid )
+		chimport:publish-charters-model($xrx-import-xml),
+		chimport:remove-charters-model($xrx-import-xml, $wimported-fond:cacheid )
 		)
 		}
   </xrx:model>

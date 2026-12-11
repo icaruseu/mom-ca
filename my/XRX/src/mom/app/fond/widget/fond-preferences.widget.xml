@@ -83,7 +83,7 @@ it leaves the active development stage.
 		
     (: atom uri :)
     let $post-uri :=
-      concat(conf:param('request-root'), 'atom/POST', metadata:feed('fond', ($archiveid, $fondid), 'public'), '/', $fondid, '.preferences.xml')		
+      concat($xrx:localhost-request-base-url, 'atom/POST', metadata:feed('fond', ($archiveid, $fondid), 'public'), '/', $fondid, '.preferences.xml')		
     
 		return
 	  <xf:model id="mfond-preferences">

@@ -10,7 +10,6 @@ ENV JAVA_TOOL_OPTIONS="-Dfile.encoding=UTF-8"
 ARG BACKUP_TRIGGER='0 0 4 * * ?'
 ARG CACHE_SIZE=256
 ARG COLLECTION_CACHE=256
-ARG HTTPS_PORT=8443
 ARG HTTP_PORT=8181
 ARG INIT_MEMORY=256
 ARG LUCENE_BUFFER=256
@@ -20,10 +19,11 @@ ARG MAIL_PASSWORD
 ARG MAIL_USER
 ARG MAX_MEMORY=2048
 ARG PASSWORD
-ARG REVISION=''
-ARG SERVER_NAME='localhost'
+ARG PUBLIC_URL
+ARG SMTP_AUTH=on
+ARG SMTP_PORT=587
+ARG SMTP_TLS=on
 ARG SMTP_URL
-ARG USE_SSL=false
 
 RUN apt-get update && apt-get -yq dist-upgrade &&\
   apt-get install -yq --no-install-recommends \
@@ -43,34 +43,27 @@ WORKDIR /opt/momca/mom.XRX
 
 COPY . .
 
-RUN rm build.properties.xml &&\
-  echo '<?xml version="1.0" encoding="UTF-8"?>' >> build.properties.xml &&\
-  echo '<!-- @author: Jochen Graf -->' >> build.properties.xml &&\
+RUN test -n "${PUBLIC_URL}" || { echo 'PUBLIC_URL is not set' >&2; exit 1; } &&\
+  echo '<?xml version="1.0" encoding="UTF-8"?>' > build.properties.xml &&\
   echo '<XRX>' >> build.properties.xml &&\
-  echo '<!-- ################################ XRX Project Settings ################################ -->' >> build.properties.xml &&\
   echo '<project-name>mom</project-name>' >> build.properties.xml &&\
-  echo '<deploy>core/**,mom/**</deploy>' >> build.properties.xml &&\
+  echo '<public-url>'"${PUBLIC_URL}"'</public-url>' >> build.properties.xml &&\
   echo '<password>'"${PASSWORD}"'</password>' >> build.properties.xml &&\
-  echo '<!-- ################################ Java Settings ################################ -->' >> build.properties.xml &&\
-  echo '<java>' >> build.properties.xml &&\
-  echo '<initmemory>'"${INIT_MEMORY}"'</initmemory>' >> build.properties.xml &&\
-  echo '<maxmemory>'"${MAX_MEMORY}"'</maxmemory>' >> build.properties.xml &&\
-  echo '</java>' >> build.properties.xml &&\
-  echo '<!-- ################################ eXist Settings ################################ -->' >> build.properties.xml &&\
+  echo '<deploy>core/**,mom/**</deploy>' >> build.properties.xml &&\
   echo '<exist>' >> build.properties.xml &&\
-  echo '<cache-size>'"${CACHE_SIZE}"'</cache-size>' >> build.properties.xml &&\
-  echo '<collection-cache>'"${COLLECTION_CACHE}"'</collection-cache>' >> build.properties.xml &&\
-  echo '<lucene-buffer>'"${LUCENE_BUFFER}"'</lucene-buffer>' >> build.properties.xml &&\
   echo '<backup-cron-trigger>'"${BACKUP_TRIGGER}"'</backup-cron-trigger>' >> build.properties.xml &&\
-  echo '<revision>'"${REVISION}"'</revision>' >> build.properties.xml &&\
+  echo '<lucene-buffer>'"${LUCENE_BUFFER}"'</lucene-buffer>' >> build.properties.xml &&\
+  echo '<user/>' >> build.properties.xml &&\
   echo '</exist>' >> build.properties.xml &&\
-  echo '<!-- ################################ Jetty Settings ################################ -->' >> build.properties.xml &&\
   echo '<jetty>' >> build.properties.xml &&\
   echo '<port>'"${HTTP_PORT}"'</port>' >> build.properties.xml &&\
-  echo '<port-ssl>'"${HTTPS_PORT}"'</port-ssl>' >> build.properties.xml &&\
-  echo '<servername>'"${SERVER_NAME}"'</servername>' >> build.properties.xml &&\
   echo '</jetty>' >> build.properties.xml &&\
-  echo '</XRX>' >> build.properties.xml
+  echo '</XRX>' >> build.properties.xml &&\
+  touch jetty.properties &&\
+  echo "wrapper.java.initmemory=${INIT_MEMORY}" > wrapper.local.conf &&\
+  echo "wrapper.java.maxmemory=${MAX_MEMORY}" >> wrapper.local.conf &&\
+  echo "wrapper.java.additional.20=-Dorg.exist.db-connection.cacheSize=${CACHE_SIZE}M" >> wrapper.local.conf &&\
+  echo "wrapper.java.additional.21=-Dorg.exist.db-connection.collectionCache=${COLLECTION_CACHE}M" >> wrapper.local.conf
 
 RUN ant install &&\
   ant start &&\
@@ -89,13 +82,13 @@ ENV EXIST_HOME=/opt/momca/mom.XRX/localhost
 
 RUN touch /etc/msmtprc &&\
   echo "defaults" >> /etc/msmtprc &&\
-  echo "tls on" >> /etc/msmtprc &&\
+  echo "tls ${SMTP_TLS}" >> /etc/msmtprc &&\
   echo "tls_trust_file /etc/ssl/certs/ca-certificates.crt" >> /etc/msmtprc &&\
   echo "logfile /var/log/msmtp/msmtp.log" >> /etc/msmtprc &&\
   echo "account smtp" >> /etc/msmtprc &&\
-  echo "auth on" >> /etc/msmtprc &&\
+  echo "auth ${SMTP_AUTH}" >> /etc/msmtprc &&\
   echo "host ${SMTP_URL}" >> /etc/msmtprc &&\
-  echo "port 587" >> /etc/msmtprc &&\
+  echo "port ${SMTP_PORT}" >> /etc/msmtprc &&\
   echo "domain ${MAIL_DOMAIN}" >> /etc/msmtprc &&\
   echo "from ${MAIL_FROM_ADDRESS}" >> /etc/msmtprc &&\
   echo "user ${MAIL_USER}" >> /etc/msmtprc &&\
@@ -120,28 +113,11 @@ RUN mkdir /var/log/msmtp &&\
   echo "notifempty" >> /etc/logrotate.d/msmtp &&\
   echo "}" >> /etc/logrotate.d/msmtp
 
-# Update jetty and betterforms config in case of ssl use
-
-RUN if ${USE_SSL}; then \
-  cd /opt/momca/mom.XRX/localhost/webapp/WEB-INF \
-  ; perl -i -0pe 's#<!--\n\s+(<property name="httpclient.ssl.context" value="de.betterform.connector.http.ssl.KeyStoreSSLContext" description="Full classpath of SSLProtocolSocketFactory which should be used by httpclient."/>)\n-->#$1#g' betterform-config.xml \
-  ; perl -i -0pe 's#<property name="httpclient.ssl.keystore.path" value="PATH-TO-KEYSTORE" description="Location of the keystore to be used by httpclient."/>#<property name="httpclient.ssl.keystore.path" value="/opt/momca/mom.XRX/localhost/tools/jetty/etc/KeyStore.jks" description="Location of the keystore to be used by httpclient."/>#g' betterform-config.xml \
-  ; perl -i -0pe 's#<property name="httpclient.ssl.keystore.passwd" value="KEYSTORE-PASSWD" description="Password to unlock keystore."/>#<property name="httpclient.ssl.keystore.passwd" value="'${PASSWORD}'" description="Password to unlock keystore."/>#g' betterform-config.xml \ 
-  ; fi
-
 # Create entrypoint script
 
 RUN echo '#!/bin/bash' >> /usr/local/bin/docker-entrypoint.sh &&\
   echo 'set -e' >> /usr/local/bin/docker-entrypoint.sh
   
-
-RUN if ${USE_SSL}; then \
-  echo 'cd /opt/momca' >> /usr/local/bin/docker-entrypoint.sh ; \
-  echo 'rm -f KeyStore.jks' >> /usr/local/bin/docker-entrypoint.sh ; \
-  echo 'keytool -genkey -keystore ./mom.XRX/localhost/tools/jetty/etc/KeyStore.jks -keyalg RSA -keysize 2048 -alias app -dname "cn=Unknown, ou=Unknown, o=Unknown, c=Unknown" -storepass '"${PASSWORD}"' -keypass '"${PASSWORD}" >> /usr/local/bin/docker-entrypoint.sh ; \
-  echo 'openssl pkcs12 -export -nodes -out keystore.pkcs12 -in ./ssl/certificate.crt -inkey ./ssl/privatekey.key -passout pass:'"${PASSWORD}" >> /usr/local/bin/docker-entrypoint.sh ; \
-  echo 'keytool -importkeystore -srckeystore keystore.pkcs12 -srcstoretype PKCS12 -destkeystore ./mom.XRX/localhost/tools/jetty/etc/KeyStore.jks -storepass '"${PASSWORD}"'  -srcstorepass '"${PASSWORD}"' -noprompt' >> /usr/local/bin/docker-entrypoint.sh ; \
-  fi
 
 RUN echo 'cd /opt/momca/mom.XRX' >> /usr/local/bin/docker-entrypoint.sh &&\
   echo 'ant start' >> /usr/local/bin/docker-entrypoint.sh &&\
@@ -151,7 +127,7 @@ RUN echo 'cd /opt/momca/mom.XRX' >> /usr/local/bin/docker-entrypoint.sh &&\
   echo 'tail -f ./localhost/webapp/WEB-INF/logs/exist.log -f ./localhost/webapp/WEB-INF/logs/xmlrpc.log -f ./localhost/webapp/WEB-INF/logs/restxq.log -f /var/log/msmtp/msmtp.log' >> /usr/local/bin/docker-entrypoint.sh &&\
   chmod +x /usr/local/bin/docker-entrypoint.sh
 
-EXPOSE ${HTTP_PORT} ${HTTPS_PORT}
+EXPOSE ${HTTP_PORT}
 
 HEALTHCHECK --interval=1m --timeout=10s \
   CMD curl -f http://localhost:${HTTP_PORT}/mom/home || exit 1

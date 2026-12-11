@@ -28,8 +28,6 @@ declare namespace xrx="http://www.monasterium.net/NS/xrx";
 
 import module namespace conf="http://www.monasterium.net/NS/conf"
     at "../xrx/conf.xqm";
-import module namespace atom="http://www.w3.org/2005/Atom"
-    at "../data/atom.xqm";
 
 (:
     ##################
@@ -62,8 +60,6 @@ declare variable $user:db-base-collection :=
     collection(
         $user:db-base-collection-path
     );
-declare variable $user:feed :=
-    substring-after($user:db-base-collection-path, conf:param('atom-db-base-uri'));
 
 declare variable $user:is-loggedin := xmldb:get-current-user() != 'guest';
 
@@ -74,18 +70,6 @@ declare variable $user:is-loggedin := xmldb:get-current-user() != 'guest';
     #
     ##################
 :)
-
-declare function user:entry-name($userid as xs:string) as xs:string {
-
-    concat(xmldb:encode($userid), '.xml')
-};
-
-declare function user:update($user-xml as element(xrx:user)) {
-
-    let $userid := $user-xml/xrx:email/text()
-    return
-    atom:POST($user:feed, user:entry-name($userid), $user-xml)
-};
 
 (: returns a user document by handing over a email address :)
 declare function user:document($email as xs:string*) as node()* {
@@ -135,6 +119,12 @@ declare function user:name-firstname($email as xs:string*) as xs:string* {
     let $name := $doc//xrx:name/text()
     return
     concat($name, ', ', $firstname)    
+};
+
+(: the path handed over as redirect target if it stays on this site, else $default :)
+declare function user:site-path($path as xs:string?, $default as xs:string) as xs:string {
+    if(matches($path, '^/([^/\\]|$)') and not(matches($path, '\p{Cc}'))) then $path
+    else $default
 };
 
 (: logout a user returning the success status :)

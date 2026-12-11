@@ -47,10 +47,6 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
       <xrx:expression>if($charter-context = 'fond') then charter:archid($atomid, $atom-tag-name) else ''</xrx:expression>
     </xrx:variable>
     <xrx:variable>
-      <xrx:name>$archtag</xrx:name>
-      <xrx:expression>concat("tag:www.monasterium.net,2011:/archive/", $archid)</xrx:expression>
-    </xrx:variable>
-    <xrx:variable>
       <xrx:name>$fondid</xrx:name>
       <xrx:expression>if($charter-context = 'fond') then charter:fondid($atomid, $atom-tag-name) else ''</xrx:expression>
     </xrx:variable>
@@ -72,7 +68,7 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
     </xrx:variable>
     <xrx:variable>
       <xrx:name>$update-user-xml</xrx:name>
-      <xrx:expression>upd:delete($user-xml//xrx:saved[xrx:id=$atomid])</xrx:expression>
+      <xrx:expression>if(exists($user-xml//xrx:saved[xrx:id=$atomid])) then upd:delete($user-xml//xrx:saved[xrx:id=$atomid]) else ()</xrx:expression>
     </xrx:variable>
     <xrx:variable>
       <xrx:name>$metadata-db-base-collection</xrx:name>
@@ -91,21 +87,13 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
       <xrx:expression>metadata:feed('charter', subsequence($object-uri-tokens, 1, count($object-uri-tokens) - 1), 'public')</xrx:expression>
     </xrx:variable>
     <xrx:variable>
-      <xrx:name>$author</xrx:name>
-      <xrx:expression>$saved-charter//atom:email/text()</xrx:expression>
-    </xrx:variable>
-    <xrx:variable>
     	<xrx:name>$charter-link</xrx:name>
     	<xrx:expression>if($charter-context = 'fond') then concat($xrx:http-request-root, $archid, '/', $fondid, '/', $charterid, '/charter') else concat($xrx:http-request-root, $collectionid, '/', $charterid, '/charter')</xrx:expression>
     </xrx:variable> 
     <xrx:variable>
-        <xrx:name>$modmail</xrx:name>
-        <xrx:expression>conf:param("modmail")</xrx:expression>
+        <xrx:name>$notified</xrx:name>
+        <xrx:expression>publication:publish-notified($atomid, $xrx:user-id, $user-xml)</xrx:expression>
     </xrx:variable>
-   <xrx:variable>
-        <xrx:name>$archivist</xrx:name>
-        <xrx:expression>if ($archtag) then string-join(community:emails($archtag)) else ()</xrx:expression>
-   </xrx:variable>
   </xrx:variables>
   <xrx:init>
    <xrx:processor>
@@ -117,9 +105,9 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
       <xrx:key>publish-charter-email</xrx:key>
       <mail xmlns="">
           <from>{ xs:string(conf:param('platform-browser-title')) }</from>
-          <to>{ xs:string($author) }</to>
-          <cc>{ xs:string($xrx:user-id) }</cc>
-          <bcc> xs:string{$modmail} {if ($archivist) then concat(",", $archivist) else ()}</bcc>
+          <to>{ string-join($notified, ',') }</to>
+          <cc></cc>
+          <bcc></bcc>
           <subject>MOM-CA - Editorial Service</subject>
           <message>
               <text>
@@ -127,7 +115,7 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
 MOM-CA - Editorial Service. Your editions were published.
 
 Link: { $charter-link }
-Moderator: { user:firstname-name($xrx:user-id) } ({ $xrx:user-id })
+Published by: { user:firstname-name($xrx:user-id) } ({ $xrx:user-id })
 
 You are receiving this email because you are a user of 
 MOM-CA with the following role: user
@@ -137,10 +125,22 @@ MOM-CA with the following role: user
       </mail>
     </xrx:email>
   </xrx:emails>
+  <xrx:auth>
+    <xrx:rules>
+      <xrx:or>
+        <xrx:rule><xrx:user/><xrx:role>moderator</xrx:role></xrx:rule>
+        <xrx:rule><xrx:user/><xrx:community>{ metadata:atomid('archive', $archid) }</xrx:community></xrx:rule>
+      </xrx:or>
+    </xrx:rules>
+  </xrx:auth>
   <xrx:body>
 		{
 	  let $x := ''
 	  
+	  return
+	  (: a second click, or a second moderator or archivist, finds the charter already published :)
+	  if(empty($saved-charter)) then <xrx:published/>
+	  else if(not(publication:may-publish($atomid))) then response:set-status-code(403) else
 	  (: move saved charter to public area :)
 	  let $store-charter := 
 	    system:as-user('admin', conf:param('dba-password'), atom:PUTSILENT($feed, util:document-name($published-charter), $saved-charter))
@@ -151,8 +151,6 @@ MOM-CA with the following role: user
       <xrx:key>publish-charter-email</xrx:key>
     </xrx:sendmail>
 
-    (: remove old cached pageview:) 
-    let $cache := cache:remove("liveview", $atomid)
 	  
 		(: remove saved charter :)
 		let $remove-saved-charter :=
@@ -163,7 +161,7 @@ MOM-CA with the following role: user
 		  atom:PUT(conf:param('xrx-user-atom-base-uri'), util:document-name($user-xml), $update-user-xml)
 
 		return
-		$update-user-xml
+		<xrx:published/>
 		}
   </xrx:body>
 </xrx:service>

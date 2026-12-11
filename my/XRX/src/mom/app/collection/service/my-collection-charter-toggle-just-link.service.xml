@@ -40,7 +40,7 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
     </xrx:variable>
     <xrx:variable>
       <xrx:name>$entry</xrx:name>
-      <xrx:expression>$private-base-collection//atom:id[ends-with(., $objectid)]/parent::atom:entry</xrx:expression>
+      <xrx:expression>$private-base-collection//atom:id[($objectid != '' and ends-with(., $objectid, 'http://www.w3.org/2005/xpath-functions/collation/codepoint'))]/parent::atom:entry</xrx:expression>
     </xrx:variable>
     <xrx:variable>
       <xrx:name>$atomid</xrx:name>
@@ -70,6 +70,11 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
      <xrx:translateflag>false</xrx:translateflag>
    </xrx:processor>
   </xrx:init>
+  <xrx:auth>
+    <xrx:rules>
+      <xrx:rule><xrx:user/><xrx:dbgroup>atom</xrx:dbgroup></xrx:rule>
+    </xrx:rules>
+  </xrx:auth>
   <xrx:body>
     {
     let $put :=

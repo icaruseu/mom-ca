@@ -24,12 +24,11 @@ function callserviceMyCollectionsTree(requestRoot, charterid, owner, context){
 			$("#collectionSelect").empty();
 			var defaultOption = "<option>Select Collection</option>";
 			$("#collectionSelect").append(defaultOption);
-	        $.each(data, function(key, value) {	        
-	        	var option = "<option value='"+key+"'>"+value.title+"</option>";
-	        	$("#collectionSelect").append(option);
-	        	$("#collectionSelect").change(function(){
-	        		callserviceMyCollectionCheckCharterExists(requestRoot, charterid)
-	        	})
+	        $.each(data, function(key, value) {
+	        	$("#collectionSelect").append($("<option></option>").val(key).text(value.title));
+	        });
+	        $("#collectionSelect").off("change").change(function(){
+	        	callserviceMyCollectionCheckCharterExists(requestRoot, charterid)
 	        });
 			createSelectDialog(requestRoot, charterid, owner, context);
 		}

@@ -3,6 +3,7 @@
     <xsl:preserve-space elements="cei:*"/>
     <xsl:variable name="sitemap" select="/xhtml:page/xhtml:div"/>
     <xsl:variable name="cei" select="/xhtml:page//cei:text"/>
+    <xsl:variable name="vocabularies" select="/xhtml:page/xrx:vocabularies"/>
 
     <xsl:template match="/">
         <xsl:apply-templates select="$sitemap"/>
@@ -69,8 +70,7 @@
         <xsl:param name="lemma"/>
         <xsl:param name="sprache"/>
         
-        <xsl:variable name="url" select="concat('/db/mom-data/metadata.controlledVocabulary.public/', $indexname, '.xml')"/>
-        <xsl:variable name="doc-rdf" select="doc($url)/atom:entry/atom:content/rdf:RDF"/>
+        <xsl:variable name="doc-rdf" select="$vocabularies/xrx:vocabulary[@name = $indexname]"/>
         
         <xsl:choose>
             <!-- no lemma present -->
@@ -1256,7 +1256,7 @@
       <br/>
     <xsl:if test=".[@type='old']">
         <xrx:i18n>
-            <xrx:key>formerly: </xrx:key>
+            <xrx:key>formerly</xrx:key>
             <xrx:default>ehem.: </xrx:default>
         </xrx:i18n>
     </xsl:if>
@@ -1425,6 +1425,22 @@
         <xsl:value-of select="normalize-space(replace(., ',$', ''))"/>
         <xsl:if test="following-sibling::*[1][. != '']">
             <xsl:text>, </xsl:text>
+        </xsl:if>
+    </xsl:template>
+    <!-- A note in the shelfmark, such as "aufbewahrt in:", belongs to the parts
+         around it, so it stays in the line, followed by a space instead of a
+         comma. Without the priority it ties with the template for editorial notes. -->
+    <!-- an earlier location inside the shelfmark consists of parts like the shelfmark itself -->
+    <xsl:template match="cei:archIdentifier/cei:altIdentifier" priority="1">
+        <xsl:value-of select="string-join(*[normalize-space()]/normalize-space(replace(., ',$', '')), ', ')"/>
+        <xsl:if test="following-sibling::*[1][. != '']">
+            <xsl:text>, </xsl:text>
+        </xsl:if>
+    </xsl:template>
+    <xsl:template match="cei:archIdentifier/cei:note" priority="1">
+        <xsl:value-of select="normalize-space(.)"/>
+        <xsl:if test="following-sibling::*[1][. != '']">
+            <xsl:text> </xsl:text>
         </xsl:if>
     </xsl:template>
 

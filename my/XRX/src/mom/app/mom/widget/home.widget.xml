@@ -241,7 +241,7 @@ We expect VdU/VRET to be distributed in the future with a license more lenient t
             for $fond in fonds:recently-published()
             let $fond-name := $fond//ead:did/ead:unittitle/text()
             let $fond-link := fond:permalink($fond)
-            let $published := replace(substring-before($fond/atom:published/text(), 'T'), '-', '/')
+            let $published := replace(substring-before($fond/atom:published/text(), 'T', 'http://www.w3.org/2005/xpath-functions/collation/codepoint'), '-', '/')
             (: archive info :)
             let $archive-base-collection := fond:archive-base-collection($fond)
             let $archive-name := $archive-base-collection//eag:autform/text()

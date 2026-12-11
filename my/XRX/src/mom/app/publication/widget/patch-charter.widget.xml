@@ -139,7 +139,7 @@ right:220px;
     </style>
     </xrx:csss>
     <xrx:model>
-    { bookmark:model(conf:param('request-root')) }
+    { bookmark:model() }
   </xrx:model>
   <xrx:view>
 
@@ -189,7 +189,7 @@ right:220px;
           else ()
      
         (: Save restored Charter :)
-        let $stored := xmldb:store($collection, $tokens[last()], $revision-charter)     
+        let $stored := xmldb:store($collection, $tokens[last()], atom:normalized($revision-charter))
         
         return 
           <div data-demoid="742242ff-bce8-443e-a546-b7ecd7e32419">

@@ -402,13 +402,11 @@ declare function xrxe:get-all-xmlns ($node){
 (:### this div contains all xmlns that are used for the editor, to let the xform-processor direktly know the namespaces ###:)
 (:### a dummy-attribute for each namespace is set so that the xmlns is kept within this element  on this level ###:)
 declare function xrxe:create-document-editor-widget($xsd, $conf){
-    util:eval(
-        let $before:= '<div class="xrxeDocumentEditor"'
-        let $namespaces := xrxe:create-xmlns-string($conf/xrxe:doc/element())
-
-        let $after :=  ">{(xrxe:create-document-editor($xsd, $conf))}</div>"
-        return concat($before, $namespaces, $after)
-    )
+    element div {
+        xrxe:xmlns-nodes($conf/xrxe:doc/element()),
+        attribute class { 'xrxeDocumentEditor' },
+        xrxe:create-document-editor($xsd, $conf)
+    }
 };
 
 (: ### function to create a div containig the xforms-application of a node-editor ### :)
@@ -416,34 +414,22 @@ declare function xrxe:create-node-editor-widget($xsd, $conf) {
 
     let $template := xrxe:get-template($xsd, $conf)
     return
-        util:eval(
-            let $before:= '<div class="xrxeNodeEditor"'
-            let $namespaces := xrxe:create-xmlns-string($template)
-            let $after := ">{(xrxe:create-node-editor($template, $xsd, $conf))}</div>"
-            return concat($before, $namespaces, $after)
-    )
+    element div {
+        xrxe:xmlns-nodes($template),
+        attribute class { 'xrxeNodeEditor' },
+        xrxe:create-node-editor($template, $xsd, $conf)
+    }
 };
 
-(: ### function that creates a string of all xmlns declaration and dummy attributes to keep the namespaces available for the xforms-processor ### :)
-declare function xrxe:create-xmlns-string($nodes){
-
-    let $xmlns-string :=
-        string-join(
-        for $xmlns  in xrxe:get-xmlns($nodes)
-            let $pre := $xmlns/@prefix
-            let $ns := $xmlns/@namespace
-            return  concat('xmlns:' , $pre , '="' , $ns, '"')
-    ,
-    ' ')
-
-     let $dummy-string :=
-     string-join(
-        for $xmlns  in xrxe:get-xmlns($nodes)
-            let $pre := xs:string($xmlns/@prefix)
-                return concat($pre, ':dummy="prevent xmlns in this element"')
-    ,
-    ' ')
-    return concat($xmlns-string, ' ',  $dummy-string)
+(: the namespace declarations of the edited nodes, each with a dummy attribute in its namespace, so the declarations stay on this element for the XForms processor :)
+declare function xrxe:xmlns-nodes($nodes){
+    for $xmlns in xrxe:get-xmlns($nodes)
+    let $prefix := string($xmlns/@prefix)
+    let $namespace := string($xmlns/@namespace)
+    return (
+        namespace { $prefix } { $namespace },
+        attribute { QName($namespace, concat($prefix, ':dummy')) } { 'prevent xmlns in this element' }
+    )
 };
 
 (: ##################################################### END WIDGET ##################################################################### :)
@@ -962,12 +948,7 @@ declare function xrxe:create-data-instance($template, $xsd, $conf){
 declare function xrxe:get-node-data($template, $xsd, $conf){
 
     let $doc := $conf/xrxe:doc
-    let $declare-namespaces := xrxe:declare-namespaces($doc/node())
-
-
-
-    let $get-node := concat('$doc' , xrxe:absolute-path($conf), '[1]')
-    let $node := util:eval($get-node)
+    let $node := xrxe:node-at-path($doc, xrxe:absolute-path($conf), xrxe:get-xmlns($doc/node()))[1]
 
     let $node :=
         if($node) then
@@ -976,6 +957,17 @@ declare function xrxe:get-node-data($template, $xsd, $conf){
             element {name($template)} {} (: Dummy to handle non existing data nodes :)
 
     return xrxe:pre-transform($node, $template, $conf, $xsd)
+};
+
+(: the elements at an absolute path of prefixed names (/atom:entry/cei:text), resolving the prefixes through the document's declarations; any other path finds nothing, because node paths can come from the request :)
+declare function xrxe:node-at-path($context as node()?, $path as xs:string, $xmlns as element()*) as element()* {
+    if (not(matches($path, '^(/[A-Za-z_][A-Za-z0-9_.\-]*:[A-Za-z_][A-Za-z0-9_.\-]*)+$'))) then ()
+    else
+        fold-left(tokenize(substring($path, 2), '/'), $context, function($nodes, $step) {
+            let $prefix := substring-before($step, ':')
+            let $namespace := string($xmlns[@prefix = $prefix][1]/@namespace)
+            return $nodes/*[local-name() = substring-after($step, ':') and namespace-uri() = $namespace]
+        })
 };
 
 (: ##################################################### START ESCAPE #####################################################################:)

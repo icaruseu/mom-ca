@@ -307,10 +307,10 @@ span.block {{
             </xrx:i18n>
           </a>
           <br/>
-          <a href="{ conf:param('request-root')}service/pdf-export?id={ xmldb:encode($wcharter-preview:atom-id) }&amp;lang={ $xrx:lang }" target="blank">
+          <a href="{ concat(conf:param('request-root'), substring-after($wcharter-preview:atom-id, 'charter/', 'http://www.w3.org/2005/xpath-functions/collation/codepoint'), '/charter#print') }" target="_blank">
             <xrx:i18n>
-              <xrx:key>pdf-export</xrx:key>
-              <xrx:default>PDF- Export</xrx:default>
+              <xrx:key>print</xrx:key>
+              <xrx:default>Print</xrx:default>
             </xrx:i18n>
           </a>
 
@@ -672,10 +672,10 @@ span.block {{
             </xrx:i18n>
           </a>
           <br/>
-          <a href="{ conf:param('request-root')}service/pdf-export?id={ xmldb:encode($wcharter-preview:atom-id) }&amp;lang={ $xrx:lang }" target="blank">
+          <a href="{ concat(conf:param('request-root'), substring-after($wcharter-preview:atom-id, 'charter/', 'http://www.w3.org/2005/xpath-functions/collation/codepoint'), '/charter#print') }" target="_blank">
             <xrx:i18n>
-              <xrx:key>pdf-export</xrx:key>
-              <xrx:default>PDF- Export</xrx:default>
+              <xrx:key>print</xrx:key>
+              <xrx:default>Print</xrx:default>
             </xrx:i18n>
           </a>          
           </div>
@@ -685,8 +685,8 @@ span.block {{
           let $bilder := img:suchebilder($constructor:charter)          
           let $ausgabe := for $bild in $bilder
                           return
-                          if (ends-with($bild, 'isthumb') ) then 
-                          let $bildurl := substring-before($bild, 'isthumb' )
+                          if (ends-with($bild, 'isthumb', 'http://www.w3.org/2005/xpath-functions/collation/codepoint') ) then 
+                          let $bildurl := substring-before($bild, 'isthumb' , 'http://www.w3.org/2005/xpath-functions/collation/codepoint')
                           return $bildurl
                           else(       
                           let $bildurl := img:get-url($bild, $wcharter-preview:atom-id, $constructor:charter-context)

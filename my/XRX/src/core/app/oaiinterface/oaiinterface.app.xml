@@ -40,18 +40,5 @@ along with VdU/VRET. If not, see http://www.gnu.org/licenses.
 			<xrx:prefix>oaiinterface</xrx:prefix>
 			<xrx:uri>http://www.monasterium.net/NS/oaiinterface</xrx:uri>
 		</xrx:module>
-    <xrx:module>
-      <xrx:resource>oai-harvester.xqm</xrx:resource>
-      <xrx:prefix>oai-harvester</xrx:prefix>
-      <xrx:uri>http://www.monasterium.net/NS/oai-harvester</xrx:uri>
-    </xrx:module>
 	</xrx:modules>
-  <xrx:resolver>
-    <!-- services -->
-    <xrx:map>
-      <xrx:uripattern>/service/oai-performance-test$</xrx:uripattern>
-      <xrx:mode>service</xrx:mode>
-      <xrx:atomid>tag:www.monasterium.net,2011:/core/service/oai-performance-test</xrx:atomid>
-    </xrx:map>
-  </xrx:resolver>
 </xrx:app>

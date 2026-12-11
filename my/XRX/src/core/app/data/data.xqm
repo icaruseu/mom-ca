@@ -247,5 +247,11 @@ declare function data:uri($uri as xs:string) as xs:anyURI {
         removes any slash at the end of a given
         string 
     :)
-    xmldb:encode-uri(xmldb:decode($uri))
+    let $decoded := xmldb:decode($uri)
+    return
+    (: paths are built from request values, so a parent segment, also once more decoded, is refused :)
+    (: a second decoding fails on a literal % and then hides no parent segment :)
+    if(some $segment in (tokenize($decoded, '/'), try { tokenize(xmldb:decode($decoded), '/') } catch * { () }) satisfies $segment = '..') then
+        error(xs:QName('data:path'), 'Parent segments are not allowed in data paths.')
+    else xmldb:encode-uri($decoded)
 };

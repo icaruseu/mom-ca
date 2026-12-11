@@ -163,7 +163,7 @@ right:220px;
 				{
 				for $charter-atom-id at $num in $released-charters
         (: get charter context: collection or fond? :)
-        let $tokens := tokenize(substring-after($charter-atom-id, conf:param('atom-tag-name')), '/')
+        let $tokens := tokenize(substring-after($charter-atom-id, conf:param('atom-tag-name'), 'http://www.w3.org/2005/xpath-functions/collation/codepoint'), '/')
 
         let $charter-context := 
           let $probably-collection-id := $tokens[3]

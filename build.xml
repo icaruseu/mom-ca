@@ -1,6 +1,30 @@
 <?xml version="1.0"?>
 <!-- @author: Jochen Graf -->
-<project name="XRX" default="install" basedir=".">
+<project name="XRX" default="install" basedir="." xmlns:unless="ant:unless">
+
+    <fail message="Missing per-install configuration. Copy each of build.properties.xml.example, jetty.properties.example and wrapper.local.conf.example without .example and adapt it.">
+        <condition>
+            <not>
+                <and>
+                    <available file="build.properties.xml"/>
+                    <available file="jetty.properties"/>
+                    <available file="wrapper.local.conf"/>
+                </and>
+            </not>
+        </condition>
+    </fail>
+    <tempfile property="missing-properties-file" destdir="${java.io.tmpdir}" prefix="missing-build-properties" deleteonexit="true"/>
+    <xslt in="build.properties.xml.example" style="build/check-properties.xsl" out="${missing-properties-file}">
+        <param name="local" expression="${basedir}/build.properties.xml"/>
+    </xslt>
+    <loadfile property="missing-properties" srcFile="${missing-properties-file}"/>
+    <fail if="missing-properties" message="build.properties.xml lacks keys of build.properties.xml.example: ${missing-properties}"/>
+    <tempfile property="obsolete-properties-file" destdir="${java.io.tmpdir}" prefix="obsolete-build-properties" deleteonexit="true"/>
+    <xslt in="build.properties.xml" style="build/check-properties.xsl" out="${obsolete-properties-file}">
+        <param name="local" expression="${basedir}/build.properties.xml.example"/>
+    </xslt>
+    <loadfile property="obsolete-properties" srcFile="${obsolete-properties-file}"/>
+    <fail if="obsolete-properties" message="build.properties.xml has keys the build no longer reads: ${obsolete-properties}. Heap and eXist's cache sizes belong in wrapper.local.conf (see wrapper.local.conf.example)."/>
 
     <xmlproperty file="build.properties.xml" semanticAttributes="true" keepRoot="true" includeSemanticAttribute="true"/>
 
@@ -13,13 +37,14 @@
     <property name="admin-password" value="${XRX.password}"/>
     <property name="deploy-src" value="${XRX.deploy}"/>
     <property name="exist-backup-cron-trigger" value="${XRX.exist.backup-cron-trigger}"/>
-    <property name="exist-cache-size" value="${XRX.exist.cache-size}"/>
-    <property name="exist-collection-cache" value="${XRX.exist.collection-cache}"/>
     <property name="exist-lucene-buffer" value="${XRX.exist.lucene-buffer}"/>
-    <property name="java-memory-init" value="${XRX.java.initmemory}"/>
-    <property name="java-memory-max" value="${XRX.java.maxmemory}"/>
+    <condition property="exist-user" value="${XRX.exist.user}">
+        <and>
+            <isset property="XRX.exist.user"/>
+            <length string="${XRX.exist.user}" trim="true" when="greater" length="0"/>
+        </and>
+    </condition>
     <property name="jetty-port" value="${XRX.jetty.port}"/>
-    <property name="jetty-port-ssl" value="${XRX.jetty.port-ssl}"/>
     <property name="project-name" value="${XRX.project-name}"/>
 
     <!-- Tool urls -->
@@ -85,6 +110,7 @@
     <property name="my-exist-core" value="${my-exist}/exist-core"/>
     <property name="my-exist-extensions-src" value="${my-exist}/extensions/modules"/>
     <property name="my-exist-lib" value="${my-exist}/lib"/>
+    <property name="my-exist-autodeploy" value="${my-exist}/autodeploy"/>
     <property name="my-exist-jetty" value="${my-exist}/tools/jetty"/>
     <property name="my-exist-src" value="${my-exist}/src"/>
     <property name="my-exist-webapp" value="${my-exist}/webapp"/>
@@ -107,6 +133,16 @@
             <echo message="-------------------------"/>
             <echo message="@{message}"/>
             <echo message="-------------------------"/>
+        </sequential>
+    </macrodef>
+
+    <!-- Keeps the file as the build found it, so the configure targets can run again. -->
+    <macrodef name="keep-original">
+        <attribute name="file"/>
+        <sequential>
+            <local name="original-exists"/>
+            <available property="original-exists" file="@{file}.original"/>
+            <copy file="@{file}" tofile="@{file}.original" unless:set="original-exists"/>
         </sequential>
     </macrodef>
 
@@ -155,7 +191,7 @@
         <element name="params" optional="true"/>
         <text name="query"/>
         <sequential>
-            <xdb:xquery xmlns:xdb="http://exist-db.org/ant" uri="${xmldb-root-uri}" user="@{user}" password="@{password}" failonerror="${failonerror}" outputproperty="@{outputproperty}">
+            <xdb:xquery xmlns:xdb="http://exist-db.org/ant" uri="${xmldb-root-uri}" user="@{user}" password="@{password}" failonerror="@{failonerror}" outputproperty="@{outputproperty}">
                 <params/>
                 @{query}
             </xdb:xquery>
@@ -226,11 +262,6 @@
         </typedef>
     </target>
 
-    <target name="print-properties">
-        <log message="Printing all properties"/>
-        <echoproperties/>
-    </target>
-
     <target name="start" description="Starts the XRX Application Server">
         <log message="Starting XRX Application Server"/>
         <exec executable="${wrapper-home}/bin/startDaemonNoPriv.sh"/>
@@ -269,6 +300,7 @@
         <antcall target="restart"/>
         <antcall target="sleep-until-started"/>
         <antcall target="set-admin-password"/>
+        <antcall target="configure-packages"/>
         <antcall target="clean-xrx"/>
         <antcall target="initialize-index-configuration" />
         <antcall target="deploy-tools"/>
@@ -420,13 +452,18 @@
 
     <target name="patch-betterform">
         <log message="Patching betterFORM"/>
-        <copy file="${betterform-home}/build.properties.xml" tofile="${betterform-home}/build.properties.xml.original"/>
-        <xslt in="${betterform-home}/build.properties.xml.original" style="${build-scripts-home}/build.properties.xsl" out="${betterform-home}/build.properties.xml">
+        <keep-original file="${betterform-home}/build.properties.xml"/>
+        <xslt force="true" in="${betterform-home}/build.properties.xml.original" style="${build-scripts-home}/build.properties.xsl" out="${betterform-home}/build.properties.xml">
             <param name="exist-absolute-path" expression="${basedir}/${exist-home}"/>
         </xslt>
         <replace file="${betterform-home}/XRX/build-XRX.xml">
             <replacefilter token='file="${betterFORM.extension}/main/lib/betterform.jar" todir="${betterFORM.extension}/backup-libs"' value='file="${betterFORM.extension}/main/lib/betterform-exist-5.1-SNAPSHOT-20160615.jar" todir="${betterFORM.extension}/backup-libs"'/>
         </replace>
+        <!-- betterFORM's sources hold non-ASCII characters, and javac without an encoding uses the
+             platform's, which is ASCII in a shell without a UTF-8 locale. -->
+        <replaceregexp match="&lt;javac (?![^>]*encoding=)" replace='&lt;javac encoding="UTF-8" ' flags="g">
+            <fileset dir="${betterform-home}" includes="**/build*.xml"/>
+        </replaceregexp>
         <copy todir="${betterform-home}" overwrite="true">
             <fileset dir="${my-betterform-src}">
                 <include name="web/**"/>
@@ -449,26 +486,29 @@
             <fileset dir="${my-exist-extensions-src}"/>
         </copy>
 		
-		<!-- XQueryURLRewrite.java has to be patched because of rewrite of controller search -->
 		<copy todir="${exist-home}/exist-core" overwrite="true">
             <fileset dir="${my-exist-core}"/>
         </copy>
-		<!-- -->
 		
         <copy todir="${exist-home}/lib" overwrite="true">
             <fileset dir="${my-exist-lib}"/>
         </copy>
+        <!-- eXist's build fetches the autodeploy packages from its package repository, which no longer
+             serves them in the form the build requests. With a copy present it skips the download. -->
+        <copy todir="${exist-home}/autodeploy" overwrite="true">
+            <fileset dir="${my-exist-autodeploy}"/>
+        </copy>
 	<echo message="# build.properties"/>
-        <copy file="${exist-home}/build.properties" tofile="${exist-home}/build.properties.original"/>
-        <replace file="${exist-home}/build.properties">
-            <replacefilter token="autodeploy=dashboard,shared,eXide,monex,usermanager" value="autodeploy=dashboard,shared,eXide,monex,usermanager,xquery-versioning-module"/>
-        </replace>
+        <keep-original file="${exist-home}/build.properties"/>
+        <replaceregexp file="${exist-home}/build.properties" byline="true" match="^autodeploy=.*$" replace="autodeploy=shared,eXide,functx"/>
         <echo message="# extensions/build.properties"/>
-        <copy file="${exist-home}/extensions/build.properties" tofile="${exist-home}/extensions/build.properties.original"/>
+        <keep-original file="${exist-home}/extensions/build.properties"/>
         <replace file="${exist-home}/extensions/build.properties">
             <replacefilter token="include.module.xslfo = false" value="include.module.xslfo = true"/>
             <replacefilter token="include.module.xslfo.url = http://apache.cs.uu.nl/dist/xmlgraphics/fop/binaries/fop-1.1-bin.zip" value="include.module.xslfo.url = https://archive.apache.org/dist/xmlgraphics/fop/binaries/fop-2.1-bin.zip"/>
             <replacefilter token="include.module.cache = false" value="include.module.cache = true"/>
+            <!-- An import with a java: location loads any module class on the classpath, whatever conf.xml lists. -->
+            <replacefilter token="include.module.process = true" value="include.module.process = false"/>
             <replacefilter token="http://apache.cs.uu.nl/dist/xmlgraphics/fop/binaries/fop-1.1-bin.zip" value="http://apache.cs.uu.nl/xmlgraphics/fop/binaries/fop-2.1-bin.zip"/>
         </replace>
         <copy todir="${jetty-home}/tmp" overwrite="true">
@@ -505,6 +545,19 @@
     <target name="build-betterform">
         <log message="Compiling betterFORM"/>
         <ant antfile="build-XRX.xml" dir="${betterform-home}/XRX" target="update-betterFORM-exploded"/>
+        <!-- dojo's loader inserts each module's script before the first script of the page as it was
+             when dojo.js ran. Browser extensions insert and remove scripts of their own, so that one can
+             be gone, insertBefore throws, and betterFORM never starts. A missing one makes it append. -->
+        <property name="dojo-loader" value="${webinf-home}/classes/META-INF/resources/scripts/dojo/dojo.js"/>
+        <replace file="${dojo-loader}" token="insertPoint.insertBefore(node, sibling);" value="insertPoint.insertBefore(node, sibling.parentNode === insertPoint ? sibling : null);"/>
+        <fail message="The dojo loader patch did not apply to ${dojo-loader}.">
+            <condition>
+                <not><resourcecontains resource="${dojo-loader}" substring="sibling.parentNode === insertPoint ? sibling : null"/></not>
+            </condition>
+        </fail>
+        <!-- Ant 1.10.12 on Linux leaves a file it edits in place readable only by its owner, and Jetty
+             may run as another account. -->
+        <chmod file="${dojo-loader}" perm="a+r"/>
     </target>
 
     <target name="prepare-app">
@@ -513,6 +566,7 @@
         <antcall target="configure-jetty"/>
         <antcall target="configure-exist"/>
         <antcall target="configure-wrapper"/>
+        <antcall target="prepare-exist-user"/>
     </target>
 
     <target name="patch-app">
@@ -525,74 +579,140 @@
         <mkdir dir="${jetty-home}/tmp"/>
     </target>
 
+    <!-- A running Jetty redeploys eXist when this target rewrites the webapp's context file, and
+         the restarted context fails. Run it only while eXist is stopped. -->
     <target name="configure-jetty">
         <log message="Configuring Jetty"/>
-        <copy file="${jetty-home}/etc/jetty.xml" tofile="${jetty-home}/etc/jetty.xml.original"/>
-        <xslt in="${jetty-home}/etc/jetty.xml.original" style="${build-scripts-home}/jetty.xsl" out="${jetty-home}/etc/jetty.xml">
+        <keep-original file="${jetty-home}/etc/jetty.xml"/>
+        <xslt force="true" in="${jetty-home}/etc/jetty.xml.original" style="${build-scripts-home}/jetty.xsl" out="${jetty-home}/etc/jetty.xml">
         </xslt>
-        <copy file="${jetty-home}/etc/jetty-http.xml" tofile="${jetty-home}/etc/jetty-http.xml.original"/>
-        <xslt in="${jetty-home}/etc/jetty-http.xml.original" style="${build-scripts-home}/jetty-http.xsl" out="${jetty-home}/etc/jetty-http.xml">
+        <keep-original file="${jetty-home}/etc/jetty-http.xml"/>
+        <xslt force="true" in="${jetty-home}/etc/jetty-http.xml.original" style="${build-scripts-home}/jetty-http.xsl" out="${jetty-home}/etc/jetty-http.xml">
             <param name="jetty-port" expression="${jetty-port}"/>
         </xslt>
-        <copy file="${jetty-home}/etc/jetty-ssl.xml" tofile="${jetty-home}/etc/jetty-ssl.xml.original"/>
-        <xslt in="${jetty-home}/etc/jetty-ssl.xml.original" style="${build-scripts-home}/jetty-ssl.xsl" out="${jetty-home}/etc/jetty-ssl.xml">
-            <param name="jetty-port-ssl" expression="${jetty-port-ssl}"/>
-        </xslt>
-        <copy file="${jetty-home}/webapps/exist-webapp-context.xml" tofile="${jetty-home}/webapps/exist-webapp-context.xml.original"/>
-        <xslt in="${jetty-home}/webapps/exist-webapp-context.xml.original" style="${build-scripts-home}/jetty-context.xsl" out="${jetty-home}/webapps/exist-webapp-context.xml">
+        <!-- A web server in front of Jetty terminates HTTPS, so Jetty starts without its HTTPS connector. -->
+        <property name="jetty-configs" value="${jetty-home}/etc/standard.enabled-jetty-configs"/>
+        <keep-original file="${jetty-configs}"/>
+        <copy file="${jetty-configs}.original" tofile="${jetty-configs}" overwrite="true"/>
+        <replaceregexp file="${jetty-configs}" byline="true" match="^jetty-(ssl|ssl-context|https)\.xml$" replace=""/>
+        <chmod file="${jetty-configs}" perm="a+r"/>
+        <fail message="${jetty-configs} still enables Jetty's HTTPS connector.">
+            <condition>
+                <resourcecontains resource="${jetty-configs}" substring="jetty-ssl.xml"/>
+            </condition>
+        </fail>
+        <keep-original file="${jetty-home}/etc/jetty-gzip.xml"/>
+        <xslt force="true" in="${jetty-home}/etc/jetty-gzip.xml.original" style="${build-scripts-home}/jetty-gzip.xsl" out="${jetty-home}/etc/jetty-gzip.xml"/>
+        <keep-original file="${jetty-home}/webapps/exist-webapp-context.xml"/>
+        <xslt force="true" in="${jetty-home}/webapps/exist-webapp-context.xml.original" style="${build-scripts-home}/jetty-context.xsl" out="${jetty-home}/webapps/exist-webapp-context.xml">
         </xslt>
         <delete dir="${jetty-home}/webapps/portal"/>
+        <symlink link="${jetty-home}/etc/jetty.properties" resource="${basedir}/jetty.properties" overwrite="true"/>
     </target>
 
     <target name="configure-exist">
         <log message="Configuring eXist"/>
-        <copy file="${exist-home}/conf.xml" tofile="${exist-home}/conf.xml.original"/>
-        <xslt in="${exist-home}/conf.xml.original" style="${build-scripts-home}/conf.xsl" out="${exist-home}/conf.xml">
-            <param name="cache-size" expression="${exist-cache-size}"/>
-            <param name="collection-cache" expression="${exist-collection-cache}"/>
+        <keep-original file="${exist-home}/conf.xml"/>
+        <xslt force="true" in="${exist-home}/conf.xml.original" style="${build-scripts-home}/conf.xsl" out="${exist-home}/conf.xml">
             <param name="lucene-buffer" expression="${exist-lucene-buffer}"/>
             <param name="db-files" expression="${data-home}"/>
             <param name="backup-cron-trigger" expression="${exist-backup-cron-trigger}"/>
         </xslt>
-        <copy file="${webinf-home}/controller-config.xml" tofile="${webinf-home}/controller-config.xml.original"/>
-        <xslt in="${webinf-home}/controller-config.xml.original" style="${build-scripts-home}/controller-config.xsl" out="${webinf-home}/controller-config.xml">
+        <keep-original file="${webinf-home}/controller-config.xml"/>
+        <xslt force="true" in="${webinf-home}/controller-config.xml.original" style="${build-scripts-home}/controller-config.xsl" out="${webinf-home}/controller-config.xml">
             <param name="project-name" expression="${project-name}"/>
             <param name="xrx-live-db-base-collection-path" expression="${xrx-live-db-base-collection-path}"/>
         </xslt>
-        <copy file="${exist-home}/webapp/controller.xql" tofile="${exist-home}/webapp/controller.xql.original"/>
+        <keep-original file="${exist-home}/webapp/controller.xql"/>
         <echo file="${exist-home}/webapp/controller.xql" append="false">
 
             xquery version '3.0';
 
-            if ($exist:path eq '/') then
+            if ($exist:path = ('/', '/${project-name}')) then
             &lt;dispatch xmlns='http://exist.sourceforge.net/NS/exist'&gt;
             &lt;redirect url='${project-name}/home'/&gt;
             &lt;/dispatch&gt;
 
+            (: Jetty's default servlet lists directories, which would list every import upload :)
+            else if (matches($exist:path, '^/upload(/.*)?/$|^/upload$')) then
+            (response:set-status-code(404), &lt;status&gt;not found&lt;/status&gt;)
+
             else
             &lt;dispatch xmlns='http://exist.sourceforge.net/NS/exist'&gt;
-            &lt;ignore&gt;le
+            &lt;ignore&gt;
             &lt;cache-control cache='no'/&gt;
             &lt;/ignore&gt;
             &lt;/dispatch&gt;
 
         </echo>
-        <copy file="${webinf-home}/web.xml" tofile="${webinf-home}/web.xml.original"/>
-        <xslt in="${webinf-home}/web.xml.original" style="${build-scripts-home}/web.xsl" out="${webinf-home}/web.xml">
+        <keep-original file="${webinf-home}/web.xml"/>
+        <xslt force="true" in="${webinf-home}/web.xml.original" style="${build-scripts-home}/web.xsl" out="${webinf-home}/web.xml">
             <param name="project-name" expression="${project-name}"/>
         </xslt>
     </target>
 
     <target name="configure-wrapper">
         <log message="Configuring the service wrapper"/>
-        <copy file="${wrapper-home}/conf/wrapper.conf" tofile="${wrapper-home}/conf/wrapper.conf.original"/>
-        <replace file="${wrapper-home}/conf/wrapper.conf">
-            <replacefilter token="wrapper.java.initmemory=512" value="wrapper.java.initmemory=${java-memory-init}"/>
-            <replacefilter token="wrapper.java.maxmemory=2048" value="wrapper.java.maxmemory=${java-memory-max}"/>
-            <replacefilter token="wrapper.ping.timeout=120" value="wrapper.ping.timeout=600"/>
-        </replace>
-        <echo file="${wrapper-home}/conf/wrapper.conf" append="true"> wrapper.java.additional.6=-Djava.io.tmpdir=../../../tools/jetty/tmp
-        </echo>
+        <keep-original file="${wrapper-home}/conf/wrapper.conf"/>
+        <copy file="${wrapper-home}/conf/wrapper.conf.original" tofile="${wrapper-home}/conf/wrapper.conf" overwrite="true"/>
+        <!-- The heap comes from wrapper.local.conf, because YAJSW would read this file's value if both set it. -->
+        <replaceregexp file="${wrapper-home}/conf/wrapper.conf" byline="true" match="^wrapper\.java\.(initmemory|maxmemory)=.*$" replace=""/>
+        <replaceregexp file="${wrapper-home}/conf/wrapper.conf" byline="true" match="^wrapper\.logfile\.loglevel=.*$" replace="wrapper.logfile.loglevel=INFO"/>
+        <!-- replaceregexp leaves the file readable only by its owner, as replace does in build-betterform,
+             but eXist reads it as its own account. -->
+        <chmod file="${wrapper-home}/conf/wrapper.conf" perm="a+r"/>
+        <!-- A start after an unclean stop reindexes the whole database, which takes 20 to 25 minutes on live.
+             A stop has to cover conf.xml's wait-before-shutdown (120 s) and the checkpoint, and end
+             before systemd's stop limit of 5 minutes. eXist reports its start to the wrapper on
+             wrapper.port. Without it YAJSW takes the first free port from 15003 on, which an outbound
+             firewall rule for eXist's account can't follow. Without wrapper.java.umask YAJSW starts
+             eXist under wrapper.app.account with umask 0000, so every account could write the
+             database files eXist creates. wrapper.umask sets only the wrapper's own. -->
+        <echo file="${wrapper-home}/conf/wrapper.conf" append="true">
+wrapper.port=15003
+wrapper.java.umask=0027
+wrapper.startup.timeout=1800
+wrapper.shutdown.timeout=240
+wrapper.ping.timeout=600
+wrapper.ping.interval=30
+include=${basedir}/wrapper.local.conf
+</echo>
+        <antcall target="configure-wrapper-account"/>
+    </target>
+
+    <target name="configure-wrapper-account" if="exist-user">
+        <echo file="${wrapper-home}/conf/wrapper.conf" append="true">wrapper.app.account=${exist-user}
+</echo>
+    </target>
+
+    <target name="prepare-exist-user" if="exist-user">
+        <log message="Giving eXist's write directories to ${exist-user}"/>
+        <mkdir dir="${data-home}"/>
+        <mkdir dir="${webinf-home}/data"/>
+        <mkdir dir="${webinf-home}/logs"/>
+        <mkdir dir="${exist-home}/webapp/upload"/>
+        <mkdir dir="${jetty-home}/logs"/>
+        <mkdir dir="${jetty-home}/tmp"/>
+        <mkdir dir="${wrapper-home}/logs"/>
+        <mkdir dir="${wrapper-home}/tmp"/>
+        <chown owner="${exist-user}" type="both" maxparallel="200">
+            <dirset dir="${data-home}"/>
+            <fileset dir="${data-home}"/>
+            <dirset dir="${webinf-home}/data"/>
+            <fileset dir="${webinf-home}/data"/>
+            <dirset dir="${webinf-home}/logs"/>
+            <fileset dir="${webinf-home}/logs"/>
+            <dirset dir="${exist-home}/webapp/upload"/>
+            <fileset dir="${exist-home}/webapp/upload"/>
+            <dirset dir="${jetty-home}/logs"/>
+            <fileset dir="${jetty-home}/logs"/>
+            <dirset dir="${jetty-home}/tmp"/>
+            <fileset dir="${jetty-home}/tmp"/>
+            <dirset dir="${wrapper-home}/logs"/>
+            <fileset dir="${wrapper-home}/logs"/>
+            <dirset dir="${wrapper-home}/tmp"/>
+            <fileset dir="${wrapper-home}/tmp"/>
+        </chown>
     </target>
 
     <target name="install-daemon">
@@ -607,8 +727,82 @@
 
     <target name="set-admin-password" depends="exist-classpath">
         <log message="Setting the admin password if it's not already set to the configured value"/>
-        <exist-query user="guest" password="guest" failonerror="false">
-            system:as-user('${admin-name}', '', xmldb:change-user('${admin-name}', '${admin-password}', 'dba', '/db'))
+        <exist-query password="" failonerror="false">
+            xmldb:change-user('${admin-name}', '${admin-password}', 'dba', '/db')
+        </exist-query>
+    </target>
+
+    <target name="configure-packages" depends="exist-classpath">
+        <log message="Removing unused packages and restricting eXide to logged-in administrators"/>
+        <exist-query>
+            let $unused := ('dashboard', 'monex', 'usermanager', 'doc', 'fundocs', 'wiki')
+            return (
+                for $package in repo:list()
+                where some $abbrev in $unused satisfies ends-with($package, '/' || $abbrev)
+                return (repo:undeploy($package), repo:remove($package)),
+                for $collection in $unused
+                where xmldb:collection-available('/db/apps/' || $collection)
+                return xmldb:remove('/db/apps/' || $collection)
+            )
+        </exist-query>
+        <!-- /db/apps has no controller of its own, so eXist passes requests below /apps on to REST,
+             where an encoded dot segment reaches any collection. -->
+        <exist-query>
+            (
+                xmldb:store('/db/apps', 'controller.xql', "xquery version '3.0';
+if (matches(lower-case(request:get-uri()), '(^|/|\\|%2f|%5c)(\.|%2e){1,2}(/|\\|%2f|%5c|$)')) then
+    (response:set-status-code(404), &lt;status&gt;not found&lt;/status&gt;)
+else
+    &lt;dispatch xmlns='http://exist.sourceforge.net/NS/exist'&gt;&lt;ignore/&gt;&lt;/dispatch&gt;
+", 'application/xquery'),
+                sm:chmod(xs:anyURI('/db/apps/controller.xql'), 'rwxr-xr-x')
+            )
+        </exist-query>
+        <!-- eXide runs queries for guests. Its own restriction settings also lock out its login page,
+             so a guard in its controller lets only the start page, its static files (with the
+             shared-resources files it loads through $shared/) and the login through without a
+             logged-in administrator. The controller dispatches on the last path segment, so a static
+             file is recognized by its extension, not by its directory. The guard sits between markers,
+             so each run replaces the guard of an earlier run. -->
+        <exist-query>
+            let $controller := '/db/apps/eXide/controller.xql'
+            let $source := if (util:binary-doc-available($controller)) then util:binary-to-string(util:binary-doc($controller)) else ''
+            let $static-files := 'matches($exist:path, "^/(resources|src|docs|templates|\$shared)/.+\.(js|css|png|gif|jpg|svg|ico|woff2?|ttf|eot|html|json|map|snippets)$")'
+            let $guard-function := '
+declare function local:login-required() as xs:boolean {
+    not(
+        not(contains(request:get-uri(), "%") or matches($exist:path, "(^|/)\.{1,2}(/|$)|\.xq[lmy]?/"))
+        and (
+            $exist:path = ("", "/", "/index.html", "/login", "/keybindings.js", "/icon.png", "/help.html")
+            or ' || $static-files || '
+        )
+    )
+    and not(
+        let $logged-in := $login("org.exist.login", (), false())
+        return sm:is-dba((request:get-attribute("org.exist.login.user"), "guest")[1])
+    )
+};
+
+'
+            let $guard-branch := 'if (local:login-required()) then
+    (response:set-status-code(401), &lt;status&gt;login required&lt;/status&gt;)
+
+else '
+            let $begin := '(: MOM-CA guard begin :)'
+            let $end := '(: MOM-CA guard end :)'
+            let $unguarded := replace($source, '\(: MOM-CA guard begin :\).*?\(: MOM-CA guard end :\)', '', 's')
+            let $patched :=
+                replace(
+                    replace($unguarded, 'declare function local:query-execution-allowed', $begin || $guard-function || $end || 'declare function local:query-execution-allowed', 'q'),
+                    "if ($exist:path eq '') then", $begin || $guard-branch || $end || "if ($exist:path eq '') then", 'q')
+            return
+                if ($source eq '') then ()
+                else if (contains($unguarded, 'local:login-required')) then
+                    error(xs:QName('exide-guard'), 'eXide controller has a guard outside the MOM-CA markers, so the guard was not updated')
+                else if (count(tokenize($patched, 'local:login-required')) ne 3) then
+                    error(xs:QName('exide-guard'), 'eXide controller does not match the expected structure, so the guard was not applied')
+                else if ($patched eq $source) then ()
+                else xmldb:store('/db/apps/eXide', 'controller.xql', $patched, 'application/xquery')
         </exist-query>
     </target>
 
@@ -692,21 +886,156 @@
     <target name="compile-xrx-project" depends="exist-classpath" description="Compiles your XRX project">
         <log message="Compiling the XRX Project"/>
         <antcall target="deploy-my-modified-xrx"/>
+        <antcall target="remove-deleted-xrx"/>
+        <antcall target="reindex-xrx"/>
         <antcall target="compile-xrx">
             <param name="TARGET" value="compile-xrx-project"/>
             <param name="PROJECT_NAME" value="${project-name}"/>
             <param name="APP_NAME" value=""/>
         </antcall>
+        <antcall target="reindex-xrx"/>
+        <antcall target="check-xrx-live"/>
+        <antcall target="update-i18n-catalogs"/>
     </target>
 
     <target name="compile-xrx-app" description="Compiles your XRX project. Usage: ant compile-xrx-app -Dapp={$app}">
         <log message="Compiling the XRX App"/>
         <antcall target="deploy-my-modified-xrx"/>
+        <antcall target="remove-deleted-xrx"/>
+        <antcall target="reindex-xrx"/>
         <antcall target="compile-xrx">
             <param name="TARGET" value="compile-xrx-app"/>
             <param name="PROJECT_NAME" value="${project-name}"/>
             <param name="APP_NAME" value="${app}"/>
         </antcall>
+        <antcall target="reindex-xrx"/>
+        <antcall target="check-xrx-live"/>
+        <antcall target="update-i18n-catalogs"/>
+    </target>
+
+    <!-- Adds the interface texts of the compiled code that no language catalog has yet, with their
+         default text, so they appear among a language's untranslated entries. Unused texts are not
+         marked inactive: the code builds some keys at runtime (`ead_` with an element name), so a
+         scan of the code can't tell which texts are unused. -->
+    <target name="update-i18n-catalogs" depends="exist-classpath">
+        <log message="Updating the language catalogs"/>
+        <exist-query outputproperty="i18n-update">
+            import module namespace catalog="http://www.monasterium.net/NS/catalog"
+                at "xmldb:exist:///db/${xrx-live-collection-name}/${project-name}/app/i18n/catalog.xqm";
+            declare namespace xrx="http://www.monasterium.net/NS/xrx";
+            let $updated := catalog:update()
+            return concat(count($updated//xrx:post), ' new catalog entries')
+        </exist-query>
+        <echo>${i18n-update}</echo>
+    </target>
+
+    <!-- After collections are removed, eXist 4.7's element index keeps entries that point at the
+         freed document IDs. Once new documents reuse those IDs, queries return nodes of the removed
+         documents and the compile fails at varying places. A reindex rebuilds the entries for the
+         documents that exist. -->
+    <target name="reindex-xrx" depends="exist-classpath">
+        <log message="Reindexing the XRX collections"/>
+        <exist-query>
+            (xmldb:reindex('/db/${xrx-src-collection-name}'), xmldb:reindex('/db/${xrx-live-collection-name}'))
+        </exist-query>
+    </target>
+
+    <!-- A compile stores only files changed since the last one, so sources deleted from my/ would stay
+         in the database, and the compiler stops on a service whose mapping is gone. -->
+    <target name="remove-deleted-xrx" depends="exist-classpath">
+        <log message="Removing XRX sources that no longer exist under ${my-xrx-src}"/>
+        <pathconvert property="xrx-src-files" pathsep="&#10;" dirsep="/">
+            <fileset dir="${my-xrx-src}" includes="${deploy-src}"/>
+            <map from="${basedir}/${my-xrx-src}/" to=""/>
+        </pathconvert>
+        <exist-query outputproperty="xrx-src-removed">
+            declare function local:resources($collection as xs:string, $relative as xs:string) as element(resource)* {
+                (
+                    for $name in xmldb:get-child-resources($collection)
+                    return &lt;resource collection="{ $collection }" name="{ $name }" path="{ concat($relative, xmldb:decode($name)) }"/&gt;,
+                    for $child in xmldb:get-child-collections($collection)
+                    return local:resources(concat($collection, '/', $child), concat($relative, xmldb:decode($child), '/'))
+                )
+            };
+            (: the build stores these two itself on every compile :)
+            (: the compiler takes every collection under app/ for an app, so collections left without resources go too :)
+            declare function local:empty-collections($collection as xs:string) as xs:string* {
+                for $child in xmldb:get-child-collections($collection)
+                let $path := concat($collection, '/', $child)
+                return if (empty(local:resources($path, ''))) then $path else local:empty-collections($path)
+            };
+            let $kept := (tokenize('${xrx-src-files}', '\n'), 'core/app/xrx/xrx.conf.xml', 'core/app/xrx/compiler.xql')
+            let $deleted := local:resources('/db/${xrx-src-collection-name}', '')[not(@path = $kept)]
+            return
+                if (not('core/app/xrx/main.xql' = $kept)) then error(xs:QName('remove-deleted-xrx'), 'the list of source files is incomplete, so nothing was removed')
+                else (
+                    for $resource in $deleted return xmldb:remove($resource/@collection, $resource/@name),
+                    let $empty := local:empty-collections('/db/${xrx-src-collection-name}')
+                    let $remove-empty := for $collection in $empty return xmldb:remove($collection)
+                    (: compiled apps whose sources are gone, because the compile imports the modules of every compiled app :)
+                    let $live-apps := '/db/${xrx-live-collection-name}/${project-name}/app'
+                    let $stale-apps :=
+                        if (not(xmldb:collection-available($live-apps))) then ()
+                        else
+                            for $app in xmldb:get-child-collections($live-apps)
+                            where not(xmldb:collection-available(concat('/db/${xrx-src-collection-name}/${project-name}/app/', $app)) or xmldb:collection-available(concat('/db/${xrx-src-collection-name}/core/app/', $app)))
+                            return concat($live-apps, '/', $app)
+                    return (
+                        for $collection in $stale-apps return xmldb:remove($collection),
+                        concat(count($deleted), ' deleted sources, ', count($empty), ' empty collections and ', count($stale-apps), ' compiled apps without sources removed: ', string-join(($deleted/@path, $empty, $stale-apps), ' '))
+                    )
+                )
+        </exist-query>
+        <echo>${xrx-src-removed}</echo>
+    </target>
+
+    <!-- Fails when the compiled collection holds a document that eXist can't read, a binary resource
+         that answers as XML, a compiled script twice or a copied file that differs from its source.
+         Some damage to documents written by eXist 4.7 shows only at the next restart, so run this
+         target again after restarting; when it fails, compile again. -->
+    <target name="check-xrx-live" depends="exist-classpath">
+        <log message="Checking the compiled XRX collection"/>
+        <exist-query outputproperty="xrx-live-check">
+            declare namespace xhtml="http://www.w3.org/1999/xhtml";
+            declare function local:paths($collection as xs:string) as xs:string* {
+                (
+                    for $name in xmldb:get-child-resources($collection) return concat($collection, '/', $name),
+                    for $child in xmldb:get-child-collections($collection) return local:paths(concat($collection, '/', $child))
+                )
+            };
+            let $live := '/db/${xrx-live-collection-name}'
+            let $unreadable :=
+                for $path in local:paths($live)[not(util:binary-doc-available(.))]
+                where (try { local-name(doc($path)/*) = '' } catch * { true() })
+                return $path
+            let $binary-as-xml := for $root in collection($live)/* let $uri := document-uri(root($root)) where util:binary-doc-available($uri) return $uri
+            let $ids := collection($live)/xhtml:script/@id/string()
+            let $duplicate-ids := distinct-values($ids[count(index-of($ids, .)) gt 1])
+            (: the files the compiler copies, with their sources; core's top-level files are copied after the project's :)
+            let $src := '/db/${xrx-src-collection-name}'
+            let $project := concat($live, '/${project-name}')
+            let $top-level := xmldb:get-child-resources(concat($src, '/${project-name}'))
+            let $core-top-level := xmldb:get-child-resources(concat($src, '/core'))
+            let $copies := (
+                for $name in distinct-values(($top-level, $core-top-level))[. != 'controller.xql']
+                return &lt;copy source="{ concat($src, if ($name = $core-top-level) then '/core/' else '/${project-name}/', $name) }" target="{ concat($project, '/', $name) }"/&gt;,
+                for $path in (if (xmldb:collection-available(concat($src, '/${project-name}/res'))) then local:paths(concat($src, '/${project-name}/res')) else ())
+                return &lt;copy source="{ $path }" target="{ concat($project, '/res/', substring-after($path, concat($src, '/${project-name}/res/'))) }"/&gt;
+            )
+            let $differing :=
+                for $copy in $copies
+                let $same := try {
+                    if (util:binary-doc-available($copy/@source)) then util:binary-doc-available($copy/@target) and util:binary-doc($copy/@source) = util:binary-doc($copy/@target)
+                    else doc-available($copy/@target) and deep-equal(doc($copy/@source), doc($copy/@target))
+                } catch * { false() }
+                where not($same)
+                return string($copy/@target)
+            return
+                if (exists(($unreadable, $binary-as-xml, $duplicate-ids, $differing))) then
+                    error(xs:QName('check-xrx-live'), concat('damaged compile result. Unreadable: ', string-join($unreadable, ' '), '. Binary answering as XML: ', string-join($binary-as-xml, ' '), '. Compiled scripts twice: ', string-join($duplicate-ids, ' '), '. Copies differing from their source: ', string-join($differing, ' ')))
+                else concat('compiled collection checked: ', count($ids), ' compiled scripts and ', count($copies), ' copied files, no damage')
+        </exist-query>
+        <echo>${xrx-live-check}</echo>
     </target>
 
     <target name="deploy-my-modified-xrx" depends="exist-classpath">
@@ -743,6 +1072,12 @@
             <fileset file="xrx.conf.xml"/>
         </exist-store>
         <echo>${compiler}</echo>
+        <!-- The compiler reports its errors in its result instead of raising them. -->
+        <fail message="The compile failed, see the compiler output above.">
+            <condition>
+                <not><contains string="${compiler}" substring="&gt;Build successful&lt;"/></not>
+            </condition>
+        </fail>
     </target>
 
     <target name="prepare-xrx-compiler" depends="exist-classpath">
@@ -761,8 +1096,8 @@
 
     <target name="disable-betterform-debug" description="Use parameter -Dbetterform-debug-allowed to set the value to change don't use the default value">
         <log message="Disabling the BetterForm debug tools"/>
-        <copy file="${webinf-home}/betterform-config.xml" tofile="${webinf-home}/betterform-config.xml.original"/>
-        <xslt in="${webinf-home}/betterform-config.xml.original" style="${build-scripts-home}/betterform-config.xsl" out="${webinf-home}/betterform-config.xml">
+        <keep-original file="${webinf-home}/betterform-config.xml"/>
+        <xslt force="true" in="${webinf-home}/betterform-config.xml.original" style="${build-scripts-home}/betterform-config.xsl" out="${webinf-home}/betterform-config.xml">
             <param name="betterform-debug-allowed" expression="${betterform-debug-allowed}"/>
         </xslt>
     </target>
@@ -827,6 +1162,8 @@
             <arg line="${exist-home}/bin/backup.sh -u &quot;${admin-name}&quot; -p &quot;${admin-password}&quot; -r &quot;${backup}&quot; -ouri=${xmldb-xmlrpc-uri}"/>
         </exec>
         <antcall target="initialize-index-configuration"/>
+        <!-- A backup brings back eXide's unguarded controller and the removed packages. -->
+        <antcall target="configure-packages"/>
     </target>
 
     <target name="restore-last-backup" depends="exist-classpath">

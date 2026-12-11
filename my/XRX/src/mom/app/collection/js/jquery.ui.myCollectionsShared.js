@@ -30,8 +30,7 @@ $.widget( "ui.myCollectionsShared", {
 
 
   options: {
-    requestRoot: "",
-    userid: ""
+    requestRoot: ""
   },
 
 
@@ -59,8 +58,7 @@ $.widget( "ui.myCollectionsShared", {
       // load items
       $("#dmy-collection-items").charterItemsShared({ 
         requestRoot: self.options.requestRoot,
-        atomid: collectionContextAtomid,
-        userid: self.options.userid
+        atomid: collectionContextAtomid
       });
       
       // update breadcrumb
@@ -86,7 +84,6 @@ $.widget( "ui.myCollectionsShared", {
     $.ajax({
       url: self._serviceUrl(serviceMyCollectionsSharedTree),
       dataType: 'json',
-      data: { userid: self.options.userid },
       success: function(data, textStatus, jqXHR) {
         var length = 0;
         $.each(data, function(key, value) { 
@@ -98,7 +95,7 @@ $.widget( "ui.myCollectionsShared", {
           
           var breadcrumb = [
                              $('<a href="' + self.options.requestRoot + 'my-collections">Shared Collections</a>'),
-                             $('<a href="' + self.options.requestRoot + key + '/my-collection">' + $(collectionDiv).text() + '</a>')
+                             $('<a></a>').attr('href', self.options.requestRoot + key + '/my-collection').text($(collectionDiv).text())
                            ];
           
           self._myCollectionTreeItem(collectionDiv,

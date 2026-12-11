@@ -35,14 +35,19 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
       <xrx:translateflag>false</xrx:translateflag>
     </xrx:processor>
   </xrx:init>
+  <xrx:auth>
+    <xrx:rules>
+      <xrx:rule><xrx:user/><xrx:anyone/></xrx:rule>
+    </xrx:rules>
+  </xrx:auth>
   <xrx:body>
 	  {
     (: get metadata of cropped annotation :)
     let $collection          := request:get-parameter("collection", "0")
     let $charter-file        := if($annotation:scope="private")then
-                                   collection($annotation:collection-base-path-charter)//atom:id[ends-with(., $annotation:charter)]/parent::atom:entry
+                                   collection($annotation:collection-base-path-charter)//atom:id[($annotation:charter != '' and ends-with(., $annotation:charter, 'http://www.w3.org/2005/xpath-functions/collation/codepoint'))]/parent::atom:entry
                                 else
-                                  doc(concat(conf:param('data-db-base-uri'), 'metadata.charter.public/', $collection, '/', $annotation:charter, '.cei.xml'))//atom:entry
+                                  doc(data:uri(concat(conf:param('data-db-base-uri'), 'metadata.charter.public/', $collection, '/', $annotation:charter, '.cei.xml')))//atom:entry
                                   
     (: search for anno ID in facs attribut :)
     let $searched-tag      := $charter-file//cei:*[@facs = $annotation:zone-id]

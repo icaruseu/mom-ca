@@ -118,7 +118,8 @@ declare function compiler:compile-controller($null) {
     let $store-controller := compiler:store($xrx-live-project-db-base-collection-path, 'controller.xql', $patch-controller)
     let $src-resource-collection := concat($xrx-src-project-db-base-collection-path, '/res')
     let $copy-resource-collection := 
-        if(xmldb:collection-available($src-resource-collection)) then xmldb:copy($src-resource-collection, $xrx-live-project-db-base-collection-path) else()
+        if(xmldb:collection-available($src-resource-collection)) then compiler:copy-collection($src-resource-collection, concat($xrx-live-project-db-base-collection-path, '/res'))
+        else()
     return
     compiler:report($step, 'SUCCESSFUL')
 };
@@ -636,13 +637,33 @@ declare function compiler:store($collection-uri as xs:string, $resource-name as 
     ()
 };
 
+(: Copies by storing, because the targets already exist: in eXist 4.7, xmldb:copy over an existing
+   document leaves about one copy in five unreadable or holding another document after the next
+   restart, and storing over it doesn't. :)
 declare function compiler:copy($source-collection as xs:string, $target-collection as xs:string, $resource-name as xs:string) {
 
-    let $copy := xmldb:copy($source-collection, $target-collection, $resource-name)
+    let $source-path := concat($source-collection, '/', $resource-name)
+    let $store :=
+        if(util:binary-doc-available($source-path)) then xmldb:store($target-collection, $resource-name, util:binary-doc($source-path), xmldb:get-mime-type(xs:anyURI($source-path)))
+        else xmldb:store($target-collection, $resource-name, doc($source-path))
     let $target-path := concat($target-collection, '/', $resource-name)
     let $chmod := sm:chmod($target-path, 'rwxr-xr-x')
     return
     ()
+};
+
+(: a collection with its subcollections, copied as compiler:copy copies resources. What the source doesn't have is removed. :)
+declare function compiler:copy-collection($source-collection as xs:string, $target-collection as xs:string) {
+
+    let $create := if(xmldb:collection-available($target-collection)) then () else xmldb:create-collection(replace($target-collection, '/[^/]+$', ''), replace($target-collection, '^.*/', ''))
+    let $source-resources := xmldb:get-child-resources($source-collection)
+    let $source-collections := xmldb:get-child-collections($source-collection)
+    return (
+        for $name in xmldb:get-child-resources($target-collection)[not(. = $source-resources)] return xmldb:remove($target-collection, $name),
+        for $name in xmldb:get-child-collections($target-collection)[not(. = $source-collections)] return xmldb:remove(concat($target-collection, '/', $name)),
+        for $name in $source-resources return compiler:copy($source-collection, $target-collection, $name),
+        for $name in $source-collections return compiler:copy-collection(concat($source-collection, '/', $name), concat($target-collection, '/', $name))
+    )
 };
 
 declare function compiler:target-collection-path($base-collection-path) {
