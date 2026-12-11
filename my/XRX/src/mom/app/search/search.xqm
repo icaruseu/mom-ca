@@ -491,17 +491,18 @@ declare function search:readable($value) as xs:boolean {
                              search:is-filter-action() is the case when filters are active
   :)
 
-(: Lucene refuses a wildcard at the start of a term, which the search hints
-   rule out, so such a search finds nothing instead of failing. Inside
-   quotation marks Lucene reads * and ? literally. :)
-declare function search:has-leading-wildcard($q as xs:string) as xs:boolean {
-    matches(replace($q, '"[^"]*"', ''), '(^|[\s(+\-])[*?]')
+(: Lucene refuses an empty query and a wildcard at the start of a term, which
+   the search hints rule out, so such a search finds nothing instead of
+   failing. Inside quotation marks Lucene reads * and ? literally. :)
+declare function search:is-refused-by-lucene($q as xs:string) as xs:boolean {
+    normalize-space($q) = ''
+    or matches(replace($q, '"[^"]*"', ''), '(^|[\s(+\-])[*?]')
 };
 
 declare function search:eval2($query-string) {
     if(search:is-browse-action($query-string)) then ()
 
-    else if(search:has-leading-wildcard($search:q)) then
+    else if(search:is-refused-by-lucene($search:q)) then
         let $do := search:set-result(())
         let $count := search:set-hits(())
         return ()
