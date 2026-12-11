@@ -144,6 +144,19 @@ it leaves the active development stage.
       <xrx:name>$wcharter-image-viewer:dummy-image-url</xrx:name>
       <xrx:expression>$constructor:preferences//xrx:param[@name='dummy-image-url']/text()</xrx:expression>
     </xrx:variable>
+    <xrx:variable>
+      <xrx:name>$wcharter-image-viewer:rights-per-image</xrx:name>
+      <xrx:expression>
+        (
+        if($constructor:just-linked) then ()
+        else
+        for $u in $constructor:charter//cei:graphic/@url
+        return normalize-space(string-join($u/../../cei:rights/string(.), ' ')),
+        for $u in $constructor:linked-charter//cei:graphic/@url
+        return normalize-space(string-join($u/../../cei:rights/string(.), ' '))
+        )
+      </xrx:expression>
+    </xrx:variable>
   </xrx:variables>
   <xrx:csss>
     <xrx:css>tag:www.monasterium.net,2011:/mom/css/image-tools</xrx:css>
@@ -206,6 +219,12 @@ it leaves the active development stage.
 	float:left;
 	margin:10px;
 	width:50%;
+}}
+
+#rights{{
+  clear:both;
+  padding-top:10px;
+  font-size:70%;
 }}
 
 #mode{{
@@ -392,6 +411,18 @@ img#aus {{
           <div data-demoid="d524da09-709a-4e43-b845-fa27910aa90e" id="zoomslider"/>
         </div>
         <xrx:div>image-tools-link</xrx:div>
+			  {
+			  if(some $r in $wcharter-image-viewer:rights-per-image satisfies $r != '') then
+			  <div id="rights">
+			    {
+			    for $r at $num in $wcharter-image-viewer:rights-per-image
+			    return
+			    <span class="rights-text" data-num="{ $num }"
+			      style="{ if($num = 1) then '' else 'display:none;' }">{ $r }</span>
+			    }
+			  </div>
+			  else ()
+			  }
       </div>
 <!--   <script type="text/javascript">
 				$(document).ready(function() {{

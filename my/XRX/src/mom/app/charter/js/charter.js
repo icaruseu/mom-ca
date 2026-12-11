@@ -41,6 +41,11 @@ function changeImage(url, num){
 	document.images["image"].src = url;
 	document.getElementById('img-link').setAttribute('href', url);
 	
+	var rights = document.getElementsByClassName('rights-text');
+	for (var j = 0; j < rights.length; j++) {
+		rights[j].style.display = (rights[j].getAttribute('data-num') == num) ? '' : 'none';
+	}
+	
 	
   // reload SVG and cancel create- process
   //jQuery(document).imageTool.resetSVGId();
