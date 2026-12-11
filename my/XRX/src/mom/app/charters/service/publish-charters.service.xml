@@ -95,6 +95,11 @@ along with VdU/VRET.  If not, see http://www.gnu.org/licenses.
   </xrx:auth>
   <xrx:body>
     {
+    (: a charter that would share its atom id with another public charter stops the whole publication before anything is copied :)
+    let $unique :=
+      for $charter in $charters-import-base-collection/atom:entry
+      let $resource-name := util:document-name($charter)
+      return atom:check-unique-id(atom:base-collection($charters-public-feed, $resource-name), $resource-name, $charter)
     let $update-published :=
       if (not(exists(metadata:base-collection('charter', $uri-tokens, 'public')))) then
         update replace $metadata-public-base-collection//atom:published/text() with current-dateTime()

@@ -189,6 +189,23 @@ declare function atom:normalized-copy($node as node()) as node() {
     default return $node
 };
 
+(: Two documents with the same atom id in one collection make the entry's page
+   ambiguous, so a store that would create such a pair is refused. :)
+declare function atom:check-unique-id($base-collection as xs:string, $resource as xs:string, $entry as node()) as empty-sequence() {
+    let $id := string($entry/self::atom:entry/atom:id)
+    let $other :=
+        if($id = '' or not(xmldb:collection-available($base-collection))) then ()
+        else xmldb:xcollection($base-collection)/atom:entry[atom:id = $id][atom:decoded-name(util:document-name(.)) != atom:decoded-name($resource)]
+    return
+    if(exists($other)) then
+        error(xs:QName('atom:duplicate'), concat('The atom id ', $id, ' already belongs to ', util:document-name($other[1]), ' in ', $base-collection, '.'))
+    else ()
+};
+
+declare function atom:decoded-name($name as xs:string) as xs:string {
+    try { xmldb:decode($name) } catch * { $name }
+};
+
 declare function atom:PUT($data) {
 
     atom:PUT($atom:collection, $atom:resource, $data)
@@ -199,7 +216,8 @@ declare function atom:PUT($collection, $resource, $data) {
     let $base-collection := atom:base-collection($collection, $resource)
     return
     let $entry-to-update := atom:entry-to-update(atom:normalized($data/root()/*))
-    let $store := system:as-user('admin', conf:param('dba-password'), xmldb:store($base-collection, $resource, $entry-to-update))
+    let $unique := atom:check-unique-id($base-collection, $resource, $entry-to-update)
+    let $store :=system:as-user('admin', conf:param('dba-password'), xmldb:store($base-collection, $resource, $entry-to-update))
     let $uri := concat($base-collection, '/', $resource)
     let $set-permissions := system:as-user('admin', conf:param('dba-password'), atom:set-permissions($uri) )
     return
@@ -211,7 +229,8 @@ declare function atom:PUTSILENT($collection, $resource, $data) {
     let $base-collection := atom:base-collection($collection, $resource)
     return
     let $entry-to-update := atom:normalized($data/root()/*)
-    let $store := xmldb:store($base-collection, $resource, $entry-to-update)
+    let $unique := atom:check-unique-id($base-collection, $resource, $entry-to-update)
+    let $store :=xmldb:store($base-collection, $resource, $entry-to-update)
     let $uri := concat($base-collection, '/', $resource)
     let $set-permissions := atom:set-permissions($uri)
     return
@@ -228,6 +247,7 @@ declare function atom:POST($collection, $resource, $data) {
     let $base-collection := atom:base-collection($collection, $resource)
     return
     let $entry-to-create := atom:entry-to-create(atom:normalized($data/root()/*))
+    let $unique := atom:check-unique-id($base-collection, $resource, $entry-to-create)
     let $collection-available := xmldb:collection-available($base-collection)
     let $create-collection := 
         if(not($collection-available)) then atom:create-collections($base-collection) 
@@ -244,6 +264,7 @@ declare function atom:POSTSILENT($collection, $resource, $data) {
     let $base-collection := atom:base-collection($collection, $resource)
     return
     let $entry-to-create := atom:normalized($data/root()/*)
+    let $unique := atom:check-unique-id($base-collection, $resource, $entry-to-create)
     let $collection-available := xmldb:collection-available($base-collection)
     let $create-collection := 
         if(not($collection-available)) then atom:create-collections($base-collection) 
@@ -334,7 +355,8 @@ declare function atom:CONTRIBUTE($feed as xs:string, $entry-name as xs:string, $
     let $base-collection := atom:base-collection($feed, $entry-name)
     return
     let $entry-to-update := atom:entry-to-contribute(atom:normalized($data/root()/*))
-    let $store := xmldb:store($base-collection, $entry-name, $entry-to-update)
+    let $unique := atom:check-unique-id($base-collection, $entry-name, $entry-to-update)
+    let $store :=xmldb:store($base-collection, $entry-name, $entry-to-update)
     let $uri := concat($base-collection, '/', $entry-name)
     let $set-permissions := atom:set-permissions($uri)
     return

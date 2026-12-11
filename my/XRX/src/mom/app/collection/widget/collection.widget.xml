@@ -113,7 +113,7 @@ We expect VdU/VRET to be distributed in the future with a license more lenient t
     </xrx:variable>
     <xrx:variable>
       <xrx:name>$wcollection:type</xrx:name>
-      <xrx:expression>if($wcharters:linked-fond-charter-base-collection) then 'linked-fond' else metadata:object-type($wcollection:atomid)</xrx:expression>
+      <xrx:expression>if($wcharters:linked-fond-charter-base-collection) then 'linked-fond' else if(empty($wcollection:atomid)) then '' else metadata:object-type($wcollection:atomid)</xrx:expression>
     </xrx:variable>
     <xrx:variable>
       <xrx:name>$wcollection:metadata-charter-import-collection</xrx:name>
@@ -261,6 +261,7 @@ We expect VdU/VRET to be distributed in the future with a license more lenient t
               let $fond-name := $fond-entry//ead:unittitle/text()
               let $archive-entry := fond:archive-base-collection($fond-entry)/atom:entry
               let $archive-name := $archive-entry//eag:autform/text()
+              where exists($fond-entry) and exists($archive-entry)
               order by $archive-name, $fond-name
               return 
               <li>

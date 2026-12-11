@@ -164,7 +164,7 @@ it leaves the active development stage.
     <!-- the CEI document -->
     <xrx:variable>
       <xrx:name>$wcharter:cei-text-element-of-current-charter</xrx:name>
-      <xrx:expression>root($wcharter:metadata-charter-collection//atom:id[.=$wcharter:atom-id])//cei:text</xrx:expression>
+      <xrx:expression>charter:document-by-atomid($wcharter:metadata-charter-collection, $wcharter:atom-id, $charter:rcharterid)//cei:text</xrx:expression>
     </xrx:variable>
     <!-- There was suboptimal code to begin with, here. The $wcharter:charter became an empty sequence, when the ft:query returned nothing before
          (as is the behaviour with hits in attributes, because full-text-search of cei:text only searches the string-representation of cei:text, i.e. no attributes-values inside tags).
@@ -1086,7 +1086,7 @@ p#first {{
             </a>
           </div><!-- This div shows references to other charters  -->
           
-          { let $urkunde := root($wcharter:metadata-charter-collection//atom:entry[atom:id[.=$wcharter:atom-id]])
+          { let $urkunde := charter:document-by-atomid($wcharter:metadata-charter-collection, $wcharter:atom-id, $charter:rcharterid)
 
            let $src := if ($urkunde//atom:link/@ref) then data($urkunde//atom:link/@ref) else()        
            let $interpretationstest := if ($src != '')then

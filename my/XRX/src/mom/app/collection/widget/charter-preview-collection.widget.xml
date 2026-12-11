@@ -461,6 +461,9 @@ it leaves the active development stage.
         let $fond-entry := metadata:base-collection('fond', ($archiveid, $fondid), 'public')/atom:entry[.//ead:ead]
         let $fond-name := $fond-entry//ead:unittitle/text()
         return
+        (: a charter whose atom id names no fond, such as one copied from another collection, has no original context to show :)
+        if(empty($fond-entry) or empty($archive-entry)) then ()
+        else
         <div data-demoid="9d4f2674-d455-4129-b475-3423ff95e552">
           <b>
             <xrx:i18n>

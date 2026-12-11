@@ -217,6 +217,23 @@ declare function charter:linked-fond-base-collection($entry as element(atom:entr
 };
 
 
+(: Data written outside the app can give two documents the same atom id. The
+   page then uses the one whose name matches the charter id from the URL, or
+   else the first, and the log names all of them. :)
+declare function charter:document-by-atomid($metadata-charter-collection as node()*, $atomid as xs:string, $charterid as xs:string?) as document-node()? {
+    let $documents := for $id in $metadata-charter-collection//atom:id[. = $atomid] return root($id)
+    let $log :=
+        if(count($documents) gt 1) then
+            util:log('warn', concat('Several documents have the atom id ', $atomid, ': ', string-join(for $document in $documents return document-uri($document), ', ')))
+        else ()
+    let $name := charter:decoded(concat($charterid, '.cei.xml'))
+    return
+    ($documents[charter:decoded(util:document-name(.)) = $name], $documents)[1]
+};
+
+declare function charter:decoded($name as xs:string) as xs:string {
+    try { xmldb:decode($name) } catch * { $name }
+};
 
 declare function charter:public-entry($atomid as xs:string) as element()* {
     

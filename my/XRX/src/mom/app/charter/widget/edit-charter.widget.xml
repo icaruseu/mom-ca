@@ -220,7 +220,7 @@
 			    let $metadata-collection-collection := 
 			        metadata:base-collection('collection', $tokens[last() - 1], 'public')
 			    (: published charter :)
-			    let $charter-help := root($metadata-charter-collection//atom:id[.=$atom-id])//cei:text
+			    let $charter-help := charter:document-by-atomid($metadata-charter-collection, $atom-id, $tokens[last()])//cei:text
 			    let $published-charter :=
 			      $charter-help
 			    
